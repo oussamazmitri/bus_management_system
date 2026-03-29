@@ -1,12 +1,12 @@
-from db.database import connect_db, execute_fetchall,execute_fetchone, execute_modifi
-from flask import Flask, request, jsonify, Blueprint
+from db.database import execute_fetchall,execute_fetchone, execute_modifi
+from flask import request, jsonify, Blueprint
 
 gest_bus_bp = Blueprint("gest_bus", __name__)
 
 @gest_bus_bp.route('/get_bus', methods = ['GET'])
 def load_bus():
     try:
-        query = "SELECT matricule_vehicule, type_vehicule, modele_vehicule FROM vehicule"
+        query = "SELECT matricule_vehicule, type_vehicule, modele_vehicule FROM vehicules"
         rows = execute_fetchall(query)
         buses = []
         for r in rows:
@@ -16,7 +16,7 @@ def load_bus():
         return jsonify(buses)
     except Exception as e:
             return jsonify({"Erreur DB": str(e)})
-
+    
 @gest_bus_bp.route('/ajouter_bus', methods = ['POST'])
 def ajouter_bus():
     data = request.json
@@ -24,12 +24,12 @@ def ajouter_bus():
     type_bus = data.get("type_bus")
     modele = data.get("modele")
     if matricule and type_bus and modele:
-        query = "SELECT matricule_vehicule FROM vehicule WHERE matricule_vehicule = %s"
+        query = "SELECT matricule_vehicule FROM vehicules WHERE matricule_vehicule = %s"
         is_exist = execute_fetchone(query, params = (matricule, ))
         if is_exist:
             return jsonify({"error":"bus already exists"})
         try:
-            query = "INSERT INTO vehicule (matricule_vehicule, type_vehicule, modele_vehicule) VALUES (%s,%s,%s)"
+            query = "INSERT INTO vehicules (matricule_vehicule, type_vehicule, modele_vehicule) VALUES (%s,%s,%s)"
             params = (matricule, type_bus, modele)
             execute_modifi(query, params)
             return jsonify({"Succès": "Bus ajouté !"})
@@ -45,14 +45,14 @@ def modifier_bus(matricule):
     new_modele = data.get("new_modele")
     if not new_type and not new_modele:
         return jsonify({"Champs manquants": "Veuillez remplir tous les champs"})
-    query = "SELECT matricule_vehicule FROM vehicule WHERE matricule_vehicule = %s"
+    query = "SELECT matricule_vehicule FROM vehicules WHERE matricule_vehicule = %s"
     params = (matricule,)
     is_exist = execute_fetchone(query, params)
     if not is_exist:
         return jsonify({"error": "bus not found"}),400
     if new_type and new_modele:
         try:
-            query = "UPDATE vehicule SET type_vehicule=%s, modele_vehicule=%s WHERE matricule_vehicule=%s"
+            query = "UPDATE vehicules SET type_vehicule=%s, modele_vehicule=%s WHERE matricule_vehicule=%s"
             params = (new_type, new_modele, matricule)
             execute_modifi(query, params = params)
             return jsonify ({"Succès": "Bus modifié !"})
@@ -60,7 +60,7 @@ def modifier_bus(matricule):
             return jsonify ({"Erreur DB": str(e)})
     if new_type and not new_modele:
         try: 
-            query = "UPDATE vehicule SET type_vehicule=%s WHERE matricule_vehicule=%s"
+            query = "UPDATE vehicules SET type_vehicule=%s WHERE matricule_vehicule=%s"
             params = (new_type, matricule)
             execute_modifi(query, params = params)
             return jsonify ({"Succès": "Bus modifié !"})
@@ -68,7 +68,7 @@ def modifier_bus(matricule):
             return jsonify ({"Erreur DB": str(e)})
     if new_modele and not new_type:
         try:
-            query = "UPDATE vehicule SET modele_vehicule=%s WHERE matricule_vehicule=%s"
+            query = "UPDATE vehicules SET modele_vehicule=%s WHERE matricule_vehicule=%s"
             params = (new_modele, matricule)
             execute_modifi(query, params = params)
             return jsonify ({"Succès": "Bus modifié !"})
@@ -77,13 +77,13 @@ def modifier_bus(matricule):
 
 @gest_bus_bp.route('/supprimer_bus/<string:matricule>', methods = ['DELETE'])
 def supprimer_bus(matricule):
-    query = "SELECT matricule_vehicule FROM vehicule WHERE matricule_vehicule = %s"
+    query = "SELECT matricule_vehicule FROM vehicules WHERE matricule_vehicule = %s"
     params = (matricule,)
     is_exist = execute_fetchone(query, params=params)
     if not is_exist:
         return jsonify({"error": "bus not found"}),400
     try: 
-        query = "DELETE FROM vehicule WHERE matricule_vehicule=%s" 
+        query = "DELETE FROM vehicules WHERE matricule_vehicule=%s" 
         params = (matricule,)
         execute_modifi(query, params = params)
         return jsonify ({"Succès": "Bus supprimé !"})

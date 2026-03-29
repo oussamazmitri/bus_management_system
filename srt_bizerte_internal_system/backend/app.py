@@ -1,12 +1,11 @@
 from flask import Flask
-from db.database import connect_db
-from services.auth import auth_bp
+
+from auth.auth import auth_bp
 from routes.gestion_lignes import gest_ligne_bp
 from routes.gestion_bus import gest_bus_bp
 from routes.gestion_stations import gest_station_bp
 from routes.gestion_users import gest_user_bp
 app = Flask(__name__)
-
 
 app.register_blueprint(auth_bp, url_prefix='/auth')
 app.register_blueprint(gest_ligne_bp, url_prefix='/gest_ligne')

@@ -1,5 +1,5 @@
-from flask import Flask, request, Blueprint, jsonify
-from db.database import connect_db, execute_fetchall, execute_fetchone, execute_modifi
+from flask import request, Blueprint, jsonify
+from db.database import execute_fetchall, execute_fetchone, execute_modifi
 from werkzeug.security import generate_password_hash
 
 gest_user_bp = Blueprint("/gest_user", __name__)

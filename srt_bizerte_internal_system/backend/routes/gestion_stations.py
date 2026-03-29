@@ -1,5 +1,5 @@
-from flask import Flask, request, jsonify, Blueprint
-from db.database import connect_db, execute_fetchall, execute_fetchone, execute_modifi
+from flask import request, jsonify, Blueprint
+from db.database import execute_fetchall, execute_fetchone, execute_modifi
 
 gest_station_bp = Blueprint("/gest_station", __name__)
 
@@ -8,11 +8,11 @@ def load_stations():
     try:
         query = """
             SELECT s.id_station, s.libelle_station, s.latitude, s.longitude,
-                        l.libelle_ligne, ls.ordre
-                FROM station s
-                LEFT JOIN ligne_station ls ON s.id_station = ls.id_station
-                LEFT JOIN ligne l ON ls.id_ligne = l.id_ligne
-                ORDER BY l.libelle_ligne, ls.ordre
+                        l.libelle_ligne, ls.ordre, ls.direction
+                FROM stations s
+                LEFT JOIN ligne_stations ls ON s.id_station = ls.id_station
+                LEFT JOIN lignes l ON ls.id_ligne = l.id_ligne
+                ORDER BY l.libelle_ligne, ls.ordre, ls.direction
             """
         rows = execute_fetchall(query)
         stations = []
@@ -22,7 +22,8 @@ def load_stations():
                              "latitude":r[2],
                              "logitude":r[3],
                              "libelle_ligne":r[4],
-                             'ordre':r[5]})
+                             'ordre':r[5],
+                             "direction":r[6]})
         return jsonify(stations)
     except Exception as e:
         return jsonify({"Erreur DB": str(e)})
@@ -35,36 +36,37 @@ def ajouter_station_into_ligne():
     longitude = data.get("Longitude")
     id_ligne = data.get('id_ligne')
     ordre = data.get("ordre")
+    direction = data.get("direction")
     if not libelle  and not latitude and not longitude and not id_ligne:
         return jsonify({"error":"missing information"})
     try:
-        query = "SELECT id_ligne, libelle_ligne FROM ligne WHERE id_ligne = %s"
+        query = "SELECT id_ligne, libelle_ligne FROM lignes WHERE id_ligne = %s"
         params = (id_ligne,)
 
         ligne = execute_fetchone(query, params = params)
         if not ligne:
             return jsonify({"error": "ligne not found."})
-        query = "INSERT INTO station (libelle_station, latitude, longitude) VALUES (%s,%s,%s)"
+        query = "INSERT INTO stations (libelle_station, latitude, longitude) VALUES (%s,%s,%s)"
         params = (libelle, latitude, longitude)
         id_station = execute_modifi(query, params = params)
-        query = "SELECT MAX(ordre) FROM ligne_station WHERE id_ligne=%s"
+        query = "SELECT MAX(ordre) FROM ligne_stations WHERE id_ligne=%s"
         params = (id_ligne,)
         max_ordre = execute_fetchone(query, params = params)
         if ordre:
             if max_ordre:
                 max_ordre = max_ordre[0]
                 if ordre == max_ordre+1:
-                    execute_modifi("INSERT INTO ligne_station (id_ligne, id_station, ordre) VALUES (%s,%s,%s)", 
+                    execute_modifi("INSERT INTO ligne_stations (id_ligne, id_station, ordre) VALUES (%s,%s,%s)", 
                         params = (id_ligne, id_station, ordre))
                 elif ordre <= max_ordre:
                     for i in range(ordre+1,int(max_ordre)+1,1):
-                        query = "UPDATE ligne_station SET ordre = ordre + 1  WHERE id_ligne != %s AND ordre = %s and id_station = %s"
+                        query = "UPDATE ligne_stations SET ordre = ordre + 1  WHERE id_ligne != %s AND ordre = %s and id_station = %s"
                         params = (id_ligne, i, id_station)
                 else:
                     return jsonify ({"error": "invalide error"})
             else :
                 ordre = 1
-                execute_modifi("INSERT INTO ligne_station (id_ligne, id_station, ordre) VALUES (%s,%s,%s)", 
+                execute_modifi("INSERT INTO ligne_stations (id_ligne, id_station, ordre) VALUES (%s,%s,%s)", 
                                params = (id_ligne, id_station, ordre))
         return jsonify ({"Succès": "Station ajoutée !"})
     except Exception as e:
@@ -77,11 +79,10 @@ def modifier_station(id_station):
     new_lat = data.get("Latitude")
     new_long = data.get("Longitude")
     
-
     if not new_libelle and not new_lat and not new_long:
         return jsonify({"error":"enter at least a value to update"})
     try:
-        query = "SELECT libelle_station, latitude, longitude FROM station WHERE id_station = %s"
+        query = "SELECT libelle_station, latitude, longitude FROM stations WHERE id_station = %s"
         params = (id_station,)
         row = execute_fetchone(query, params = params)
         if row:
@@ -93,12 +94,12 @@ def modifier_station(id_station):
                 new_long = row[2]
         else:
             return jsonify({"error":"station not found"}),400
-        query = "SELECT libelle_station FROM station WHERE libelle_station = %s AND latitude = %s AND longitude = %s"
+        query = "SELECT libelle_station FROM stations WHERE libelle_station = %s AND latitude = %s AND longitude = %s"
         params = (new_libelle,new_lat, new_long)
         is_exist = execute_fetchone(query, params = params)
         if is_exist:
             return jsonify({"message":"update faild due to existing value with the same info"})
-        execute_modifi("UPDATE station SET libelle_station=%s, latitude=%s, longitude=%s WHERE id_station=%s",
+        execute_modifi("UPDATE stations SET libelle_station=%s, latitude=%s, longitude=%s WHERE id_station=%s",
                         params = (new_libelle, new_lat, new_long, id_station))
         return jsonify({"Succès": "Station modifiée !"})
     except Exception as e:
@@ -106,7 +107,7 @@ def modifier_station(id_station):
 
 @gest_station_bp.route('/supprimer_station/<int:id_station>', methods = ['DELETE'])
 def supprimer_station(id_station):
-    query = "SELECT id_station FROM station WHERE id_station = %s"
+    query = "SELECT id_station FROM stations WHERE id_station = %s"
     is_exists = execute_fetchone(query, params = (id_station,))
     if not is_exists:
         return jsonify({"error":"row not found"}), 400
