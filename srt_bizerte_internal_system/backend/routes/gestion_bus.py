@@ -27,7 +27,7 @@ def ajouter_bus():
         query = "SELECT matricule_vehicule FROM vehicules WHERE matricule_vehicule = %s"
         is_exist = execute_fetchone(query, params = (matricule, ))
         if is_exist:
-            return jsonify({"error":"bus already exists"})
+            return jsonify({"erreur":"bus deja existe"})
         try:
             query = "INSERT INTO vehicules (matricule_vehicule, type_vehicule, modele_vehicule) VALUES (%s,%s,%s)"
             params = (matricule, type_bus, modele)
@@ -36,7 +36,7 @@ def ajouter_bus():
         except Exception as e:
             return jsonify({"Erreur DB": str(e)})
     else:
-        return jsonify({"error":"you must fill all fields to insert a new bus"})
+        return jsonify({"erreur":"remplir tous les champs pour ajouter un nouveau bus"})
 
 @gest_bus_bp.route('/modifier_bus/<string:matricule>', methods = ['PUT'])
 def modifier_bus(matricule):
@@ -49,7 +49,7 @@ def modifier_bus(matricule):
     params = (matricule,)
     is_exist = execute_fetchone(query, params)
     if not is_exist:
-        return jsonify({"error": "bus not found"}),400
+        return jsonify({"erreur": "bus non trouvé"}),400
     if new_type and new_modele:
         try:
             query = "UPDATE vehicules SET type_vehicule=%s, modele_vehicule=%s WHERE matricule_vehicule=%s"
@@ -81,7 +81,7 @@ def supprimer_bus(matricule):
     params = (matricule,)
     is_exist = execute_fetchone(query, params=params)
     if not is_exist:
-        return jsonify({"error": "bus not found"}),400
+        return jsonify({"erreur": "bus non trouvé"}),400
     try: 
         query = "DELETE FROM vehicules WHERE matricule_vehicule=%s" 
         params = (matricule,)

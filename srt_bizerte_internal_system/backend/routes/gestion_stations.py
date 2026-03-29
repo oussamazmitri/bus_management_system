@@ -38,14 +38,14 @@ def ajouter_station_into_ligne():
     ordre = data.get("ordre")
     direction = data.get("direction")
     if not libelle  and not latitude and not longitude and not id_ligne:
-        return jsonify({"error":"missing information"})
+        return jsonify({"erreur":"Informations manquantes"})
     try:
         query = "SELECT id_ligne, libelle_ligne FROM lignes WHERE id_ligne = %s"
         params = (id_ligne,)
 
         ligne = execute_fetchone(query, params = params)
         if not ligne:
-            return jsonify({"error": "ligne not found."})
+            return jsonify({"erreur": "ligne non trouvé"})
         query = "INSERT INTO stations (libelle_station, latitude, longitude) VALUES (%s,%s,%s)"
         params = (libelle, latitude, longitude)
         id_station = execute_modifi(query, params = params)
@@ -63,12 +63,12 @@ def ajouter_station_into_ligne():
                         query = "UPDATE ligne_stations SET ordre = ordre + 1  WHERE id_ligne != %s AND ordre = %s and id_station = %s"
                         params = (id_ligne, i, id_station)
                 else:
-                    return jsonify ({"error": "invalide error"})
+                    return jsonify ({"erreur": " erreur invalide"})
             else :
                 ordre = 1
                 execute_modifi("INSERT INTO ligne_stations (id_ligne, id_station, ordre) VALUES (%s,%s,%s)", 
                                params = (id_ligne, id_station, ordre))
-        return jsonify ({"Succès": "Station ajoutée !"})
+        return jsonify ({"Succès": "Station ajoutée avec succés"})
     except Exception as e:
         return jsonify({"Erreur DB": str(e)})
 
@@ -80,7 +80,7 @@ def modifier_station(id_station):
     new_long = data.get("Longitude")
     
     if not new_libelle and not new_lat and not new_long:
-        return jsonify({"error":"enter at least a value to update"})
+        return jsonify({"erreur":"Veuillez saisir au moins une valeur à modifier"})
     try:
         query = "SELECT libelle_station, latitude, longitude FROM stations WHERE id_station = %s"
         params = (id_station,)
@@ -93,7 +93,7 @@ def modifier_station(id_station):
             if not new_long:
                 new_long = row[2]
         else:
-            return jsonify({"error":"station not found"}),400
+            return jsonify({"erreur":"station non trouvée"}),400
         query = "SELECT libelle_station FROM stations WHERE libelle_station = %s AND latitude = %s AND longitude = %s"
         params = (new_libelle,new_lat, new_long)
         is_exist = execute_fetchone(query, params = params)
@@ -110,7 +110,7 @@ def supprimer_station(id_station):
     query = "SELECT id_station FROM stations WHERE id_station = %s"
     is_exists = execute_fetchone(query, params = (id_station,))
     if not is_exists:
-        return jsonify({"error":"row not found"}), 400
+        return jsonify({"erreur":"Station non trouvée"}), 400
     try:
         execute_modifi("DELETE FROM trajet WHERE  station_arrivee = %s", (id_station,))
         execute_modifi("DELETE FROM ligne_station WHERE id_station=%s", (id_station,))

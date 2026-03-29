@@ -23,7 +23,7 @@ def ajouter_ligne():
     params = (libelle, id_agence)
     is_exist = execute_fetchone(query, params = params)
     if is_exist:
-        return jsonify({"message":"ligne already exist!"})
+        return jsonify({"erreur":"ligne deja existe"})
     try:
         query = "INSERT INTO lignes (libelle_ligne, id_agence) VALUES (%s, %s)"
         execute_modifi(query, params)
@@ -42,7 +42,7 @@ def modifier_ligne(id_ligne):
     params = (id_ligne,)
     is_exist = execute_fetchone(query, params = params)
     if not is_exist:
-         return jsonify({'error':'ligne not found'}), 404
+         return jsonify({'erreur':'ligne non trouvé'}), 404
     if new_id_agence is not None:
         try :
             new_id_agence = int(new_id_agence)
@@ -53,26 +53,26 @@ def modifier_ligne(id_ligne):
         params = (new_libelle, id_ligne)
         try:
             execute_modifi(query, params = params)
-            return jsonify({"message":"libel changed successfully"})
+            return jsonify({"erreur":"Libellé modifié avec succès"})
         except:
-            return jsonify({"error":"modification not done due to a problem"})
+            return jsonify({"erreur":"Modification impossible en raison d'un problème"})
     
     if new_id_agence and new_libelle:
         query = "UPDATE lignes SET libelle_ligne=%s, id_agence=%s WHERE id_ligne=%s"
         params = (new_libelle, new_id_agence, id_ligne)
         try:
             execute_modifi(query, params = params)
-            return jsonify({"message":"libelle_ligne and id agence changed successfully"})
+            return jsonify({"erreur":"libelle_ligne and id agence changed successfully"})
         except:
-             return jsonify({"error":"modification not done due to a problem"})
+             return jsonify({"erreur":"Modification impossible en raison d'un problème"})
     if new_id_agence and not new_libelle:
         query = "UPDATE lignes SET id_agence=%s WHERE id_ligne=%s"
         params = (new_id_agence, id_ligne)
         try:
             execute_modifi(query, params = params)
-            return jsonify({"message":"id agence changed successfully"})
+            return jsonify({"erreur":"ID agence modifiés avec succès"})
         except:
-            return jsonify({"error":"modification not done due to a problem"})
+            return jsonify({"erreur":"Modification impossible en raison d'un problème"})
 
         
 @gest_ligne_bp.route('/supprimer_ligne/<int:id_ligne>', methods = ['DELETE'])              
@@ -81,7 +81,7 @@ def supprimer_ligne(id_ligne):
     params = (id_ligne,)
     is_exist = execute_fetchone(query, params = params)
     if not is_exist:
-         return jsonify({'error':'ligne not found'}), 404
+         return jsonify({'erreur':'ligne non trouvé'}), 404
     query = "DELETE FROM lignes WHERE id_ligne=%s"
     params = (id_ligne,)
     try:
