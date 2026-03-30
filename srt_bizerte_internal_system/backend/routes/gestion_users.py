@@ -18,7 +18,7 @@ def get_users():
                 "role":r[2]})
         return jsonify(users)
     except Exception as e:
-        return jsonify({"erreur": str(e)}), 400
+        return jsonify({"erreur": str(e)})
 
 @gest_user_bp.route("/get_user/<int:id>", methods = ['GET'])
 def get_user(id):
@@ -29,7 +29,7 @@ def get_user(id):
             return jsonify({"erreurr": "utilisateur non trouvé"}),404
         return jsonify({"id":row[0], "username":row[1], "role":row[2]}),200
     except Exception as e:
-        return jsonify({"erreur": str(e)}), 400
+        return jsonify({"erreur": str(e)})
 
 @gest_user_bp.route("/add_user", methods = ['POST'])
 def add_user():
@@ -72,7 +72,7 @@ def update_user(id):
         execute_modifi(query, params = params)
         return jsonify({"succés":"utilisateur mis à jour avec succès"}), 200
     except Exception as e:
-        return jsonify({"erreur": str(e)}), 400
+        return jsonify({"erreur": str(e)})
     
 @gest_user_bp.route("/delete_user/<int:id>", methods = ['DELETE'])
 def delete_user(id):
@@ -84,4 +84,4 @@ def delete_user(id):
         execute_modifi(query, params = (id,))
         return jsonify({"succés":"utilisateur supprimé avec succès"}), 200
     except Exception as e:
-        return jsonify({"erreur": str(e)}), 400
+        return jsonify({"erreur": str(e)})

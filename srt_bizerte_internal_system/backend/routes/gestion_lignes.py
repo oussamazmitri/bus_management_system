@@ -27,7 +27,7 @@ def ajouter_ligne():
     try:
         query = "INSERT INTO lignes (libelle_ligne, id_agence) VALUES (%s, %s)"
         execute_modifi(query, params)
-        return jsonify({"Succès": "Ligne ajoutée avec ID"})
+        return jsonify({"Succès": "Ligne ajoutée avec ID"}) 
     except Exception as e:
         return jsonify({"Erreur DB": str(e)})
     
@@ -53,7 +53,7 @@ def modifier_ligne(id_ligne):
         params = (new_libelle, id_ligne)
         try:
             execute_modifi(query, params = params)
-            return jsonify({"message":"Libellé modifié avec succès"})
+            return jsonify({"message":"Libellé modifié avec succès"}) ,200
         except:
             return jsonify({"erreur":"Modification impossible en raison d'un problème"})
     
@@ -62,7 +62,7 @@ def modifier_ligne(id_ligne):
         params = (new_libelle, new_id_agence, id_ligne)
         try:
             execute_modifi(query, params = params)
-            return jsonify({"message":"libelle_ligne and id agence changed successfully"})
+            return jsonify({"message":"libelle_ligne and id agence changed successfully"}) ,200
         except:
              return jsonify({"erreur":"Modification impossible en raison d'un problème"})
     if new_id_agence and not new_libelle:

@@ -68,7 +68,7 @@ def ajouter_station_into_ligne():
                 ordre = 1
                 execute_modifi("INSERT INTO ligne_stations (id_ligne, id_station, ordre) VALUES (%s,%s,%s)", 
                                params = (id_ligne, id_station, ordre))
-        return jsonify ({"Succès": "Station ajoutée avec succés"})
+        return jsonify ({"Succès": "Station ajoutée avec succés"}) ,200
     except Exception as e:
         return jsonify({"Erreur DB": str(e)})
 
@@ -103,7 +103,7 @@ def modifier_station(id_station):
                         params = (new_libelle, new_lat, new_long, id_station))
         return jsonify({"Succès": "Station modifiée !"})
     except Exception as e:
-        return jsonify({"Erreur DB": str(e)}), 400
+        return jsonify({"Erreur DB": str(e)}), 
 
 @gest_station_bp.route('/supprimer_station/<int:id_station>', methods = ['DELETE'])
 def supprimer_station(id_station):
@@ -117,4 +117,4 @@ def supprimer_station(id_station):
         execute_modifi("DELETE FROM station WHERE id_station=%s", (id_station,)) 
         return jsonify({"Succès": "Station supprimée !"})
     except Exception as e:
-        return jsonify({"Erreur DB": str(e)}),400
+        return jsonify({"Erreur DB": str(e)})
