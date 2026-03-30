@@ -32,6 +32,7 @@ def execute_modifi(query, params = ()):
     conn = connect_db()
     cursor = conn.cursor()
     cursor.execute(query, params)
+    last_id = cursor.lastrowid
     conn.commit()
     conn.close()
-    return "success"
+    return last_id

@@ -4,9 +4,9 @@ from datetime import datetime
 import random
 
 # ----- Fenêtres secondaires simulées -----
-from gestion_lignes import GestionLignes
-from gestion_bus import GestionBus
-from gestion_stations import GestionStations
+from srt_bizerte_internal_system.backend.routes.gestion_lignes import GestionLignes
+from srt_bizerte_internal_system.backend.routes.gestion_bus import GestionBus
+from srt_bizerte_internal_system.backend.routes.gestion_stations import GestionStations
 from gestion_voyages import GestionVoyages
 from dashboard_monitoring import DashboardMonitoringPRO
 

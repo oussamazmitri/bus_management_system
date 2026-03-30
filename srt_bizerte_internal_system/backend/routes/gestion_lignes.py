@@ -23,11 +23,11 @@ def ajouter_ligne():
     params = (libelle, id_agence)
     is_exist = execute_fetchone(query, params = params)
     if is_exist:
-        return jsonify({"erreur":"ligne deja existe"})
+        return jsonify({"erreur":"ligne deja existe"}),400
     try:
         query = "INSERT INTO lignes (libelle_ligne, id_agence) VALUES (%s, %s)"
         execute_modifi(query, params)
-        return jsonify({"Succès": "Ligne ajoutée avec ID"}) 
+        return jsonify({"Succès": "Ligne ajoutée avec ID"}), 200
     except Exception as e:
         return jsonify({"Erreur DB": str(e)})
     
@@ -37,7 +37,7 @@ def modifier_ligne(id_ligne):
     new_libelle = data.get('new_libelle')
     new_id_agence = data.get('new_id_agence')
     if not new_libelle and new_id_agence is None:
-         return jsonify({"Champs manquants": "Veuillez remplir tous les champs"})
+         return jsonify({"Champs manquants": "Veuillez remplir tous les champs"}),400
     query = "SELECT libelle_ligne, id_agence FROM lignes WHERE id_ligne = %s"
     params = (id_ligne,)
     is_exist = execute_fetchone(query, params = params)
@@ -64,15 +64,15 @@ def modifier_ligne(id_ligne):
             execute_modifi(query, params = params)
             return jsonify({"message":"libelle_ligne and id agence changed successfully"}) ,200
         except:
-             return jsonify({"erreur":"Modification impossible en raison d'un problème"})
+             return jsonify({"erreur":"Modification impossible en raison d'un problème"}),400
     if new_id_agence and not new_libelle:
         query = "UPDATE lignes SET id_agence=%s WHERE id_ligne=%s"
         params = (new_id_agence, id_ligne)
         try:
             execute_modifi(query, params = params)
-            return jsonify({"message":"ID agence modifiés avec succès"})
+            return jsonify({"message":"ID agence modifiés avec succès"}),200
         except:
-            return jsonify({"erreur":"Modification impossible en raison d'un problème"})
+            return jsonify({"erreur":"Modification impossible en raison d'un problème"}), 400
 
         
 @gest_ligne_bp.route('/supprimer_ligne/<int:id_ligne>', methods = ['DELETE'])              
@@ -86,7 +86,7 @@ def supprimer_ligne(id_ligne):
     params = (id_ligne,)
     try:
         execute_modifi(query, params = params)
-        return jsonify({"Succès":"Ligne supprimée !"})
+        return jsonify({"Succès":"Ligne supprimée !"}), 200
 
     except Exception as e:
         return jsonify({"Erreur DB": str(e)})

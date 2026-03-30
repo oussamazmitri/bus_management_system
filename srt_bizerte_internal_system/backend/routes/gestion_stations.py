@@ -38,7 +38,7 @@ def ajouter_station_into_ligne():
     ordre = data.get("ordre")
     direction = data.get("direction")
     if not libelle  and not latitude and not longitude and not id_ligne:
-        return jsonify({"erreur":"Informations manquantes"})
+        return jsonify({"erreur":"Informations manquantes"}),400
     try:
         query = "SELECT id_ligne, libelle_ligne FROM lignes WHERE id_ligne = %s"
         params = (id_ligne,)
@@ -63,7 +63,7 @@ def ajouter_station_into_ligne():
                         query = "UPDATE ligne_stations SET ordre = ordre + 1  WHERE id_ligne != %s AND ordre = %s and id_station = %s"
                         params = (id_ligne, i, id_station)
                 else:
-                    return jsonify ({"erreur": " erreur invalide"})
+                    return jsonify ({"erreur": " erreur invalide"}), 400
             else :
                 ordre = 1
                 execute_modifi("INSERT INTO ligne_stations (id_ligne, id_station, ordre) VALUES (%s,%s,%s)", 
@@ -101,7 +101,7 @@ def modifier_station(id_station):
             return jsonify({"message":"update faild due to existing value with the same info"})
         execute_modifi("UPDATE stations SET libelle_station=%s, latitude=%s, longitude=%s WHERE id_station=%s",
                         params = (new_libelle, new_lat, new_long, id_station))
-        return jsonify({"Succès": "Station modifiée !"})
+        return jsonify({"Succès": "Station modifiée !"}), 200
     except Exception as e:
         return jsonify({"Erreur DB": str(e)}), 
 
@@ -115,6 +115,6 @@ def supprimer_station(id_station):
         execute_modifi("DELETE FROM trajet WHERE  station_arrivee = %s", (id_station,))
         execute_modifi("DELETE FROM ligne_station WHERE id_station=%s", (id_station,))
         execute_modifi("DELETE FROM station WHERE id_station=%s", (id_station,)) 
-        return jsonify({"Succès": "Station supprimée !"})
+        return jsonify({"Succès": "Station supprimée !"}),200
     except Exception as e:
         return jsonify({"Erreur DB": str(e)})

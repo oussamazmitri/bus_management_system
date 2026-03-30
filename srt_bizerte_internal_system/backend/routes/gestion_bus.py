@@ -27,12 +27,12 @@ def ajouter_bus():
         query = "SELECT matricule_vehicule FROM vehicules WHERE matricule_vehicule = %s"
         is_exist = execute_fetchone(query, params = (matricule, ))
         if is_exist:
-            return jsonify({"erreur":"bus deja existe"})
+            return jsonify({"erreur":"bus deja existe"}), 400
         try:
             query = "INSERT INTO vehicules (matricule_vehicule, type_vehicule, modele_vehicule) VALUES (%s,%s,%s)"
             params = (matricule, type_bus, modele)
             execute_modifi(query, params)
-            return jsonify({"Succès": "Bus ajouté !"})
+            return jsonify({"Succès": "Bus ajouté !"}), 200
         except Exception as e:
             return jsonify({"Erreur DB": str(e)})
     else:
@@ -55,7 +55,7 @@ def modifier_bus(matricule):
             query = "UPDATE vehicules SET type_vehicule=%s, modele_vehicule=%s WHERE matricule_vehicule=%s"
             params = (new_type, new_modele, matricule)
             execute_modifi(query, params = params)
-            return jsonify ({"Succès": "Bus modifié !"})
+            return jsonify ({"Succès": "Bus modifié !"}), 200
         except Exception as e:
             return jsonify ({"Erreur DB": str(e)})
     if new_type and not new_modele:
@@ -63,7 +63,7 @@ def modifier_bus(matricule):
             query = "UPDATE vehicules SET type_vehicule=%s WHERE matricule_vehicule=%s"
             params = (new_type, matricule)
             execute_modifi(query, params = params)
-            return jsonify ({"Succès": "Bus modifié !"})
+            return jsonify ({"Succès": "Bus modifié !"}), 200
         except Exception as e:
             return jsonify ({"Erreur DB": str(e)})
     if new_modele and not new_type:
@@ -71,7 +71,7 @@ def modifier_bus(matricule):
             query = "UPDATE vehicules SET modele_vehicule=%s WHERE matricule_vehicule=%s"
             params = (new_modele, matricule)
             execute_modifi(query, params = params)
-            return jsonify ({"Succès": "Bus modifié !"})
+            return jsonify ({"Succès": "Bus modifié !"}), 200
         except Exception as e:
             return jsonify ({"Erreur DB": str(e)})
 
@@ -86,6 +86,6 @@ def supprimer_bus(matricule):
         query = "DELETE FROM vehicules WHERE matricule_vehicule=%s" 
         params = (matricule,)
         execute_modifi(query, params = params)
-        return jsonify ({"Succès": "Bus supprimé !"})
+        return jsonify ({"Succès": "Bus supprimé !"}), 200
     except Exception as e:
         return jsonify({"Erreur DB", str(e)})
