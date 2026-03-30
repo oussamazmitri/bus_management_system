@@ -47,13 +47,13 @@ def modifier_ligne(id_ligne):
         try :
             new_id_agence = int(new_id_agence)
         except ValueError:
-            return jsonify({"error":"id_agence must be a number"}),400
+            return jsonify({"erreur":"id_agence must be a number"}),400
     if new_libelle and not new_id_agence:
         query = "UPDATE lignes SET libelle_ligne=%s WHERE id_ligne=%s"
         params = (new_libelle, id_ligne)
         try:
             execute_modifi(query, params = params)
-            return jsonify({"erreur":"Libellé modifié avec succès"})
+            return jsonify({"message":"Libellé modifié avec succès"})
         except:
             return jsonify({"erreur":"Modification impossible en raison d'un problème"})
     
@@ -62,7 +62,7 @@ def modifier_ligne(id_ligne):
         params = (new_libelle, new_id_agence, id_ligne)
         try:
             execute_modifi(query, params = params)
-            return jsonify({"erreur":"libelle_ligne and id agence changed successfully"})
+            return jsonify({"message":"libelle_ligne and id agence changed successfully"})
         except:
              return jsonify({"erreur":"Modification impossible en raison d'un problème"})
     if new_id_agence and not new_libelle:
@@ -70,7 +70,7 @@ def modifier_ligne(id_ligne):
         params = (new_id_agence, id_ligne)
         try:
             execute_modifi(query, params = params)
-            return jsonify({"erreur":"ID agence modifiés avec succès"})
+            return jsonify({"message":"ID agence modifiés avec succès"})
         except:
             return jsonify({"erreur":"Modification impossible en raison d'un problème"})
 

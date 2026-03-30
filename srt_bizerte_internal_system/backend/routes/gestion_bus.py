@@ -49,7 +49,7 @@ def modifier_bus(matricule):
     params = (matricule,)
     is_exist = execute_fetchone(query, params)
     if not is_exist:
-        return jsonify({"erreur": "bus non trouvé"}),400
+        return jsonify({"erreur": "bus non trouvé"}),404
     if new_type and new_modele:
         try:
             query = "UPDATE vehicules SET type_vehicule=%s, modele_vehicule=%s WHERE matricule_vehicule=%s"
@@ -81,7 +81,7 @@ def supprimer_bus(matricule):
     params = (matricule,)
     is_exist = execute_fetchone(query, params=params)
     if not is_exist:
-        return jsonify({"erreur": "bus non trouvé"}),400
+        return jsonify({"erreur": "bus non trouvé"}),404
     try: 
         query = "DELETE FROM vehicules WHERE matricule_vehicule=%s" 
         params = (matricule,)
