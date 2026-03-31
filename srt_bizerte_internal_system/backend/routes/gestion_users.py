@@ -73,6 +73,27 @@ def update_user(id):
     except Exception as e:
         return jsonify({"error": str(e)}), 400
     
+@gest_user_bp.route('/archive_user/<int:id>', methods = ['PUT'])
+def archive_bus(id):
+    status = request.json.get("status")
+    if status not in ("active", "inactive"):
+        return jsonify({"error": "unvalide status used!"}), 400
+    query = "SELECT id,status FROM users WHERE id = %s"
+    params = (id,status)
+    is_exist = execute_fetchone(query, params=params)
+    if not is_exist:
+        return jsonify({"erreur": "user non trouvée"}),404
+    if is_exist[1] == status:
+        return jsonify({"error":f"the status is already {status}"}), 400
+    try: 
+        query = "UPDATE users SET status = %s WHERE id=%s" 
+        params = (status, id)
+        execute_modifi(query, params = params)
+        return jsonify ({"Succès": "user archived"}), 200
+    except Exception as e:
+        return jsonify({"Erreur DB", str(e)})
+
+
 @gest_user_bp.route("/delete_user/<int:id>", methods = ['DELETE'])
 def delete_user(id):
     user = execute_fetchone("SELECT username, role FROM users WHERE id = %s", (id,))

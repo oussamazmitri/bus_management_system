@@ -74,6 +74,26 @@ def modifier_bus(matricule):
             return jsonify ({"Succès": "Bus modifié !"}), 200
         except Exception as e:
             return jsonify ({"Erreur DB": str(e)})
+@gest_bus_bp.route('/archive_bus/<string:matricule>', methods = ['PUT'])
+def archive_bus(matricule):
+    status = request.json.get("status")
+    if status not in ("active", "inactive"):
+        return jsonify({"error": "unvalide status used!"}), 400
+    query = "SELECT matricule_vehicule,status FROM vehicules WHERE matricule_vehicule = %s"
+    params = (matricule,status)
+    is_exist = execute_fetchone(query, params=params)
+    if not is_exist:
+        return jsonify({"erreur": "bus non trouvé"}),404
+    if is_exist[1] == status:
+        return jsonify({"error":f"the status is already {status}"}), 400
+    try: 
+        query = "UPDATE vehicules SET status = %s WHERE matricule_vehicule=%s" 
+        params = (status, matricule)
+        execute_modifi(query, params = params)
+        return jsonify ({"Succès": "Bus archived"}), 200
+    except Exception as e:
+        return jsonify({"Erreur DB", str(e)})
+
 
 @gest_bus_bp.route('/supprimer_bus/<string:matricule>', methods = ['DELETE'])
 def supprimer_bus(matricule):

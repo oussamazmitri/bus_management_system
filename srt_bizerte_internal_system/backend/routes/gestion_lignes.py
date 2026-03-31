@@ -74,7 +74,26 @@ def modifier_ligne(id_ligne):
         except:
             return jsonify({"erreur":"Modification impossible en raison d'un problème"}), 400
 
-        
+@gest_ligne_bp.route('/archive_ligne/<int:id_ligne>', methods = ['PUT'])
+def archive_bus(id_ligne):
+    status = request.json.get("status")
+    if status not in ("active", "inactive"):
+        return jsonify({"error": "unvalide status used!"}), 400
+    query = "SELECT id_ligne,status FROM lignes WHERE id_ligne = %s"
+    params = (id_ligne,status)
+    is_exist = execute_fetchone(query, params=params)
+    if not is_exist:
+        return jsonify({"erreur": "ligne non trouvée"}),404
+    if is_exist[1] == status:
+        return jsonify({"error":f"the status is already {status}"}), 400
+    try: 
+        query = "UPDATE lignes SET status = %s WHERE id_ligne=%s" 
+        params = (status, id_ligne)
+        execute_modifi(query, params = params)
+        return jsonify ({"Succès": "ligne archived"}), 200
+    except Exception as e:
+        return jsonify({"Erreur DB", str(e)})
+
 @gest_ligne_bp.route('/supprimer_ligne/<int:id_ligne>', methods = ['DELETE'])              
 def supprimer_ligne(id_ligne):
     query = "SELECT new_libelle, id_agence FROM lignes WHERE id_ligne = %s"

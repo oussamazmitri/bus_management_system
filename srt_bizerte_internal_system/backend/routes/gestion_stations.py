@@ -103,7 +103,67 @@ def modifier_station(id_station):
                         params = (new_libelle, new_lat, new_long, id_station))
         return jsonify({"Succès": "Station modifiée !"}), 200
     except Exception as e:
-        return jsonify({"Erreur DB": str(e)}), 
+        return jsonify({"Erreur DB": str(e)})
+
+@gest_station_bp.route('/archive_station/<int:id_station>', methods = ['PUT'])
+def archive_station(id_station):
+    status = request.json.get("status")
+    if status not in ("active", "inactive"):
+        return jsonify({"error": "unvalide status used!"}), 400
+    query = "SELECT id_station,status FROM stations WHERE id_station = %s"
+    params = (id_station,)
+    is_exist = execute_fetchone(query, params=params)
+    if not is_exist:
+        return jsonify({"erreur": "station non trouvée"}),404
+    if is_exist[1] == status:
+        return jsonify({"error":f"the status is already {status}"}), 400
+    try:
+        query = "UPDATE stations SET status = %s WHERE id_station=%s" 
+        params = (status, id_station)
+        execute_modifi(query, params = params)
+        query = """ UPDATE ligne_stations AS ls1 SET ordre = ordre -1 
+        WHERE ordre  > (SELECT ordre FROM ligne_stations AS ls2 
+        WHERE ls1.id_ligne = ls2.id_ligne 
+        and ls1.direction = ls2.direction and id_station = %s) """
+        try:
+            execute_modifi(query, params = (id_station,))
+        except:
+            return jsonify({"error":"something went wrong while updating orders in ligne_stations please update in manually"}),400
+        return jsonify ({"Succès": "station archived"}), 200
+    except Exception as e:
+        return jsonify({"Erreur DB", str(e)})
+@gest_station_bp.route('/archive_station_for_spec_ligne/<int:id_station>/<int:id_ligne>/<string:direction>/<int:order>', methods = ['PUT'])
+def archive_station_for_spec_ligne(id_station, id_ligne, ordre, direction): 
+    status = request.json.get("status")
+    if status not in ("active", "inactive"):
+        return jsonify({"error": "unvalide status used!"}), 400
+    query = """SELECT id_ligne, id_station, status FROM ligne_stations " \
+    "WHERE id_station = %s AND id_ligne = %s AND ordre = %s AND direction = %s"""
+    params = (id_ligne, id_station, ordre, direction)
+    is_exist = execute_fetchone(query, params=params)
+    if not is_exist:
+        return jsonify({"erreur": "ligne_station non trouvée"}),404
+    if is_exist[1] == status:
+        return jsonify({"error":f"the status is already {status}"}), 400
+    try:
+        query = "UPDATE ligne_stations SET status = %s " \
+        "WHERE id_ligne = %s AND id_station=%s AND direction = %s " 
+        params = (status,id_ligne, id_station, direction)
+        execute_modifi(query, params = params)
+        query = """ UPDATE ligne_stations AS ls1 SET ordre = ordre -1 
+        WHERE ordre  > (SELECT ordre FROM ligne_stations AS ls2 
+        WHERE ls2.id_ligne = %s
+        and ls2.direction = %s and ls2.id_station = %s) AND ls1.status != "inactive"
+        AND ls1.id_ligne = %s AND ls1.direction = %s AND ls1.id_station != %s
+        """
+        params = (id_ligne, direction, id_station, id_ligne, direction, id_station)
+        try:
+            execute_modifi(query, params = (id_station,))
+        except:
+            return jsonify({"error":"something went wrong while updating orders in ligne_stations please update in manually"}),400
+        return jsonify ({"Succès": "station archived"}), 200
+    except Exception as e:
+        return jsonify({"Erreur DB", str(e)})
 
 @gest_station_bp.route('/supprimer_station/<int:id_station>', methods = ['DELETE'])
 def supprimer_station(id_station):
