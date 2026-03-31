@@ -1,10 +1,13 @@
 from db.database import execute_fetchall, execute_modifi, execute_fetchone
 from flask import Blueprint, request, jsonify
+from services.utils import role_required
+from flask_jwt_extended import jwt_required
 
 gest_ligne_bp = Blueprint('gest_ligne', __name__)
 
 @gest_ligne_bp.route('/get_ligne', methods = ['GET'])
-def load_lignes():
+@jwt_required()
+def get_lignes():
     query = "SELECT id_ligne, libelle_ligne, id_agence FROM lignes"
     lignes_rows = execute_fetchall(query)
     lignes = []
@@ -14,6 +17,8 @@ def load_lignes():
                       "Agence_ID":ligne[2]})
     return jsonify(lignes)
 
+@jwt_required()
+@role_required("responsable")
 @gest_ligne_bp.route('/ajouter_ligne', methods = ['POST'])
 def ajouter_ligne():
     data = request.json
@@ -32,6 +37,8 @@ def ajouter_ligne():
         return jsonify({"Erreur DB": str(e)})
     
 @gest_ligne_bp.route('/modifier_ligne/<int:id_ligne>', methods = ['PUT'])
+@jwt_required()
+@role_required("responsable")
 def modifier_ligne(id_ligne):
     data = request.json
     new_libelle = data.get('new_libelle')
@@ -75,6 +82,8 @@ def modifier_ligne(id_ligne):
             return jsonify({"erreur":"Modification impossible en raison d'un problème"}), 400
 
 @gest_ligne_bp.route('/archive_ligne/<int:id_ligne>', methods = ['PUT'])
+@jwt_required()
+@role_required("responsable")
 def archive_bus(id_ligne):
     status = request.json.get("status")
     if status not in ("active", "inactive"):
@@ -96,6 +105,7 @@ def archive_bus(id_ligne):
 
 @gest_ligne_bp.route('/supprimer_ligne/<int:id_ligne>', methods = ['DELETE'])              
 def supprimer_ligne(id_ligne):
+    return jsonify({"error":"this endpoint is disabled"}),403
     query = "SELECT new_libelle, id_agence FROM lignes WHERE id_ligne = %s"
     params = (id_ligne,)
     is_exist = execute_fetchone(query, params = params)

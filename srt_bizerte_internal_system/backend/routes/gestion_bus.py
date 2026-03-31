@@ -1,10 +1,13 @@
 from db.database import execute_fetchall,execute_fetchone, execute_modifi
+from flask_jwt_extended import jwt_required
+from services.utils import role_required
 from flask import request, jsonify, Blueprint
 
 gest_bus_bp = Blueprint("gest_bus", __name__)
 
 @gest_bus_bp.route('/get_bus', methods = ['GET'])
-def load_bus():
+@jwt_required()
+def get_bus():
     try:
         query = "SELECT matricule_vehicule, type_vehicule, modele_vehicule FROM vehicules"
         rows = execute_fetchall(query)
@@ -16,7 +19,9 @@ def load_bus():
         return jsonify(buses)
     except Exception as e:
             return jsonify({"Erreur DB": str(e)})
-    
+
+@jwt_required()
+@role_required("responsable")
 @gest_bus_bp.route('/ajouter_bus', methods = ['POST'])
 def ajouter_bus():
     data = request.json
@@ -38,6 +43,8 @@ def ajouter_bus():
     else:
         return jsonify({"erreur":"remplir tous les champs pour ajouter un nouveau bus"})
 
+@jwt_required()
+@role_required("responsable")
 @gest_bus_bp.route('/modifier_bus/<string:matricule>', methods = ['PUT'])
 def modifier_bus(matricule):
     data = request.json
@@ -74,6 +81,9 @@ def modifier_bus(matricule):
             return jsonify ({"Succès": "Bus modifié !"}), 200
         except Exception as e:
             return jsonify ({"Erreur DB": str(e)})
+
+@jwt_required()
+@role_required("responsable")
 @gest_bus_bp.route('/archive_bus/<string:matricule>', methods = ['PUT'])
 def archive_bus(matricule):
     status = request.json.get("status")
@@ -97,6 +107,7 @@ def archive_bus(matricule):
 
 @gest_bus_bp.route('/supprimer_bus/<string:matricule>', methods = ['DELETE'])
 def supprimer_bus(matricule):
+    return {"error": "This endpoint is disabled"}, 403
     query = "SELECT matricule_vehicule FROM vehicules WHERE matricule_vehicule = %s"
     params = (matricule,)
     is_exist = execute_fetchone(query, params=params)

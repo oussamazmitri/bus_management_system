@@ -1,10 +1,13 @@
 from flask import request, Blueprint, jsonify
 from db.database import execute_fetchall, execute_fetchone, execute_modifi
+from services.utils import role_required
 from werkzeug.security import generate_password_hash
-
+from flask_jwt_extended import jwt_required
 gest_user_bp = Blueprint("/gest_user", __name__)
 
 @gest_user_bp.route("/get_users", methods = ['GET'])
+@jwt_required()
+@role_required("responsable", "admin")
 def get_users():
     try:
         query = "SELECT id, username, role FROM users"
@@ -20,6 +23,8 @@ def get_users():
     except Exception as e:
         return jsonify({"error": str(e)}), 400
 @gest_user_bp.route("/get_user/<int:id>", methods = ['GET'])
+@jwt_required()
+@role_required("responsable", "admin")
 def get_user(id):
     query = "SELECT id, username, role FROM users WHERE id = %s"
     try:
@@ -31,6 +36,8 @@ def get_user(id):
         return jsonify({"error": str(e)}), 400
 
 @gest_user_bp.route("/add_user", methods = ['POST'])
+@jwt_required()
+@role_required("admin")
 def add_user():
     data = request.json
     username = data.get("username")
@@ -49,6 +56,8 @@ def add_user():
         return jsonify({"error": str(e)}), 400
     
 @gest_user_bp.route("/update_user/<int:id>", methods = ['PUT'])
+@jwt_required()
+@role_required("admin")
 def update_user(id):
     data = request.json
     new_username = data.get("new_username")
@@ -74,6 +83,8 @@ def update_user(id):
         return jsonify({"error": str(e)}), 400
     
 @gest_user_bp.route('/archive_user/<int:id>', methods = ['PUT'])
+@jwt_required()
+@role_required("admin")
 def archive_bus(id):
     status = request.json.get("status")
     if status not in ("active", "inactive"):
@@ -96,6 +107,7 @@ def archive_bus(id):
 
 @gest_user_bp.route("/delete_user/<int:id>", methods = ['DELETE'])
 def delete_user(id):
+    return jsonify({"error":"this endpoint is disabled"}), 403
     user = execute_fetchone("SELECT username, role FROM users WHERE id = %s", (id,))
     if not user:
         return jsonify({"error":"user not found"}), 404

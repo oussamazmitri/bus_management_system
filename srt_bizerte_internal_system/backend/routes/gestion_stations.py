@@ -1,10 +1,13 @@
 from flask import request, jsonify, Blueprint
+from flask_jwt_extended import jwt_required
+from services.utils import role_required
 from db.database import execute_fetchall, execute_fetchone, execute_modifi
 
 gest_station_bp = Blueprint("/gest_station", __name__)
 
 @gest_station_bp.route('/get_station', methods = ['GET'])
-def load_stations():
+@jwt_required()
+def get_stations():
     try:
         query = """
             SELECT s.id_station, s.libelle_station, s.latitude, s.longitude,
@@ -29,6 +32,8 @@ def load_stations():
         return jsonify({"Erreur DB": str(e)})
     
 @gest_station_bp.route('/ajouter_station_into_ligne', methods = ['POST'])
+@jwt_required()
+@role_required("responsable")
 def ajouter_station_into_ligne():
     data = request.json
     libelle = data.get("Libellé_station")
@@ -73,6 +78,8 @@ def ajouter_station_into_ligne():
         return jsonify({"Erreur DB": str(e)})
 
 @gest_station_bp.route('/modifier_station/<int:id_station>', methods = ['PUT'])
+@jwt_required()
+@role_required("responsable")
 def modifier_station(id_station):
     data = request.json
     new_libelle = data.get("Libellé")
@@ -106,6 +113,8 @@ def modifier_station(id_station):
         return jsonify({"Erreur DB": str(e)})
 
 @gest_station_bp.route('/archive_station/<int:id_station>', methods = ['PUT'])
+@jwt_required()
+@role_required("responsable")
 def archive_station(id_station):
     status = request.json.get("status")
     if status not in ("active", "inactive"):
@@ -133,6 +142,8 @@ def archive_station(id_station):
     except Exception as e:
         return jsonify({"Erreur DB", str(e)})
 @gest_station_bp.route('/archive_station_for_spec_ligne/<int:id_station>/<int:id_ligne>/<string:direction>/<int:order>', methods = ['PUT'])
+@jwt_required()
+@role_required("responsable")
 def archive_station_for_spec_ligne(id_station, id_ligne, ordre, direction): 
     status = request.json.get("status")
     if status not in ("active", "inactive"):
@@ -167,6 +178,7 @@ def archive_station_for_spec_ligne(id_station, id_ligne, ordre, direction):
 
 @gest_station_bp.route('/supprimer_station/<int:id_station>', methods = ['DELETE'])
 def supprimer_station(id_station):
+    return jsonify({"error":"this endpoint is disabled"}), 403
     query = "SELECT id_station FROM stations WHERE id_station = %s"
     is_exists = execute_fetchone(query, params = (id_station,))
     if not is_exists:
