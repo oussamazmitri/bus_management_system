@@ -1,5 +1,6 @@
 from flask import Blueprint, request, jsonify
 from werkzeug.security import check_password_hash, generate_password_hash
+from flask_jwt_extended import create_access_token
 from db.database import execute_fetchone, execute_modifi
 
 auth_bp = Blueprint('auth', __name__)
@@ -21,8 +22,10 @@ def login():
         hash_password = user[3]
         if not check_password_hash(hash_password, password):
             return jsonify({"message": "Invalid credentials"}), 401
+        token = create_access_token(identity =user[0])
 
-        return jsonify({"message": "Login successful", "user": user}),200
+        return jsonify({"message": "Login successful", "user": user,
+                        "token":token,}),200
     except Exception as e:
         return jsonify({"error":str(e)})
    
