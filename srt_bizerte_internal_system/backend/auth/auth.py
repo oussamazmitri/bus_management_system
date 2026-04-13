@@ -13,10 +13,12 @@ def login():
     if not (username and password):
             return jsonify({"error": "missing information"}),400
     try:
-        query = "SELECT id, username, role, password FROM users WHERE username=%s"
+        query = "SELECT id, username, role, password,status FROM users WHERE username=%s"
         user = execute_fetchone(query, (username,))
         if not user:
             return ({"error":"user not found please check the information you entered"}),404
+        if user[4] == "inactive":
+            return jsonify({"erreur":"Votre compte a été archivé. Veuillez contacter l’administrateur."}), 403
         hash_password = user[3]
         if not check_password_hash(hash_password, password):
             return jsonify({"message": "Invalid credentials"}), 401
