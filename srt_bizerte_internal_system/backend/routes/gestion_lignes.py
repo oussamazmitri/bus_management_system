@@ -8,13 +8,14 @@ gest_ligne_bp = Blueprint('gest_ligne', __name__)
 @gest_ligne_bp.route('/get_ligne', methods = ['GET'])
 @jwt_required()
 def get_lignes():
-    query = "SELECT id_ligne, libelle_ligne, id_agence FROM lignes"
+    query = "SELECT id_ligne, libelle_ligne, id_agence, status FROM lignes"
     lignes_rows = execute_fetchall(query)
     lignes = []
     for ligne in lignes_rows:
         lignes.append({"ligne_ID":ligne[0],
                       "Name": ligne[1],
-                      "Agence_ID":ligne[2]})
+                      "Agence_ID":ligne[2],
+                      "status":ligne[3]})
     return jsonify(lignes)
 
 @jwt_required()
@@ -89,7 +90,7 @@ def archive_bus(id_ligne):
     if status not in ("active", "inactive"):
         return jsonify({"error": "unvalide status used!"}), 400
     query = "SELECT id_ligne,status FROM lignes WHERE id_ligne = %s"
-    params = (id_ligne,status)
+    params = (id_ligne,)
     is_exist = execute_fetchone(query, params=params)
     if not is_exist:
         return jsonify({"erreur": "ligne non trouvée"}),404

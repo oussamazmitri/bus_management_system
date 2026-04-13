@@ -9,13 +9,14 @@ gest_bus_bp = Blueprint("gest_bus", __name__)
 @jwt_required()
 def get_bus():
     try:
-        query = "SELECT matricule_vehicule, type_vehicule, modele_vehicule FROM vehicules"
+        query = "SELECT matricule_vehicule, type_vehicule, modele_vehicule, status FROM vehicules"
         rows = execute_fetchall(query)
         buses = []
         for r in rows:
             buses.append({"matricule":r[0],
                           "type":r[1],
-                          "model":r[2]})
+                          "model":r[2],
+                          "status":r[3]})
         return jsonify(buses)
     except Exception as e:
             return jsonify({"Erreur DB": str(e)})
@@ -90,7 +91,7 @@ def archive_bus(matricule):
     if status not in ("active", "inactive"):
         return jsonify({"error": "unvalide status used!"}), 400
     query = "SELECT matricule_vehicule,status FROM vehicules WHERE matricule_vehicule = %s"
-    params = (matricule,status)
+    params = (matricule,)
     is_exist = execute_fetchone(query, params=params)
     if not is_exist:
         return jsonify({"erreur": "bus non trouvé"}),404
