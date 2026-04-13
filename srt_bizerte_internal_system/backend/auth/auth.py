@@ -8,15 +8,13 @@ auth_bp = Blueprint('auth', __name__)
 @auth_bp.route('/login', methods=['POST'])
 def login():
     data = request.json
-    user_id = data.get("user_id")
     username = data.get('username')
-    role = data.get('role')
     password = data.get('password')
-    if not (user_id and username and role and password):
+    if not (username and password):
             return jsonify({"error": "missing information"}),400
     try:
-        query = "SELECT id, username, role, password FROM users WHERE id = %s AND username=%s AND role =%s"
-        user = execute_fetchone(query, (user_id, username, role))
+        query = "SELECT id, username, role, password FROM users WHERE username=%s"
+        user = execute_fetchone(query, (username,))
         if not user:
             return ({"error":"user not found please check the information you entered"}),404
         hash_password = user[3]
