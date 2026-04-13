@@ -9,19 +9,28 @@ gest_user_bp = Blueprint("/gest_user", __name__)
 @jwt_required()
 @role_required("responsable", "admin")
 def get_users():
+    username = request.args.get("username")
     try:
-        query = "SELECT id, username, role FROM users"
-        rows = execute_fetchall(query)
+        if username:
+            query = "SELECT id, username, role,status FROM users WHERE username LIKE %s"
+            params = (f"%{username}%",)
+            rows = execute_fetchall(query, params = params)
+        else:
+            query = "SELECT id, username, role,status FROM users"
+            params = ()
+            rows = execute_fetchall(query, params = params)
         if not rows:
-            return jsonify({"error": "table users is empty"}), 200
+            return jsonify({"error": "table users is empty"}), 404
         users = []
         for r in rows:
             users.append({"id": r[0],
                 "username":r[1],
-                "role":r[2]})
+                "role":r[2],
+                "status":r[3]})
         return jsonify(users)
     except Exception as e:
         return jsonify({"error": str(e)}), 400
+
 @gest_user_bp.route("/get_user/<int:id>", methods = ['GET'])
 @jwt_required()
 @role_required("responsable", "admin")
@@ -74,7 +83,7 @@ def update_user(id):
     params = (new_username, new_role, id)
     row = execute_fetchone(query, params = params)
     if row:
-        return jsonify({"error":"modification is failed because another user has the same information or you don't update anything"})
+        return jsonify({"error":"modification is failed because another user has the same information or you don't update anything"}),400
     try:
         query = "UPDATE users SET username = %s, role = %s WHERE id = %s"
         execute_modifi(query, params = params)
@@ -90,7 +99,7 @@ def archive_bus(id):
     if status not in ("active", "inactive"):
         return jsonify({"error": "unvalide status used!"}), 400
     query = "SELECT id,status FROM users WHERE id = %s"
-    params = (id,status)
+    params = (id,)
     is_exist = execute_fetchone(query, params=params)
     if not is_exist:
         return jsonify({"erreur": "user non trouvée"}),404
