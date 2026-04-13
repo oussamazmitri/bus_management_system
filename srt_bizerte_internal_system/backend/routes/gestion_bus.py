@@ -1,22 +1,28 @@
 from db.database import execute_fetchall,execute_fetchone, execute_modifi
+from flask_jwt_extended import jwt_required
+from services.utils import role_required
 from flask import request, jsonify, Blueprint
 
 gest_bus_bp = Blueprint("gest_bus", __name__)
 
 @gest_bus_bp.route('/get_bus', methods = ['GET'])
-def load_bus():
+@jwt_required()
+def get_bus():
     try:
-        query = "SELECT matricule_vehicule, type_vehicule, modele_vehicule FROM vehicules"
+        query = "SELECT matricule_vehicule, type_vehicule, modele_vehicule, status FROM vehicules"
         rows = execute_fetchall(query)
         buses = []
         for r in rows:
             buses.append({"matricule":r[0],
                           "type":r[1],
-                          "model":r[2]})
+                          "model":r[2],
+                          "status":r[3]})
         return jsonify(buses)
     except Exception as e:
             return jsonify({"Erreur DB": str(e)})
-    
+
+@jwt_required()
+@role_required("responsable")
 @gest_bus_bp.route('/ajouter_bus', methods = ['POST'])
 def ajouter_bus():
     data = request.json
@@ -38,6 +44,8 @@ def ajouter_bus():
     else:
         return jsonify({"erreur":"remplir tous les champs pour ajouter un nouveau bus"})
 
+@jwt_required()
+@role_required("responsable")
 @gest_bus_bp.route('/modifier_bus/<string:matricule>', methods = ['PUT'])
 def modifier_bus(matricule):
     data = request.json
@@ -75,8 +83,32 @@ def modifier_bus(matricule):
         except Exception as e:
             return jsonify ({"Erreur DB": str(e)})
 
+@jwt_required()
+@role_required("responsable")
+@gest_bus_bp.route('/archive_bus/<string:matricule>', methods = ['PUT'])
+def archive_bus(matricule):
+    status = request.json.get("status")
+    if status not in ("active", "inactive"):
+        return jsonify({"error": "unvalide status used!"}), 400
+    query = "SELECT matricule_vehicule,status FROM vehicules WHERE matricule_vehicule = %s"
+    params = (matricule,)
+    is_exist = execute_fetchone(query, params=params)
+    if not is_exist:
+        return jsonify({"erreur": "bus non trouvé"}),404
+    if is_exist[1] == status:
+        return jsonify({"error":f"the status is already {status}"}), 400
+    try: 
+        query = "UPDATE vehicules SET status = %s WHERE matricule_vehicule=%s" 
+        params = (status, matricule)
+        execute_modifi(query, params = params)
+        return jsonify ({"Succès": "Bus archived"}), 200
+    except Exception as e:
+        return jsonify({"Erreur DB", str(e)})
+
+
 @gest_bus_bp.route('/supprimer_bus/<string:matricule>', methods = ['DELETE'])
 def supprimer_bus(matricule):
+    return {"error": "This endpoint is disabled"}, 403
     query = "SELECT matricule_vehicule FROM vehicules WHERE matricule_vehicule = %s"
     params = (matricule,)
     is_exist = execute_fetchone(query, params=params)

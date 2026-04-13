@@ -1,6 +1,8 @@
 from flask import request, jsonify
+from flask_jwt_extended import get_jwt_identity
 from datetime import datetime, date
-from db.database import execute_fetchall
+from functools import wraps
+from db.database import execute_fetchall, execute_fetchone
 
 def get_measure():
     aggregate_param = request.args.get("aggre")
@@ -135,3 +137,23 @@ def get_measure():
         return jsonify(measures),200
     except Exception as e:
         return jsonify({"error":str(e)})
+    
+def get_current_user():
+    user_id = get_jwt_identity()
+    if not user_id:
+        return None
+    query = "SELECT id, role FROM users WHERE id = %s"
+    return execute_fetchone(query, params = (user_id,))
+
+def role_required(*roles):
+    def wrapper(f):
+        @wraps(f)
+        def decorated(*args, **kwargs):
+            user = get_current_user()
+            if not user:
+                return jsonify({"error":"Not authenticated"}), 401
+            if user[1] not in roles:
+                return jsonify({"error":"Forbidden"}), 403
+            return f(*args, **kwargs)
+        return decorated
+    return wrapper
