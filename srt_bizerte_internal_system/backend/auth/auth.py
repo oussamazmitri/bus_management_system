@@ -13,7 +13,7 @@ def login():
     if not (username and password):
             return jsonify({"error": "missing information"}),400
     try:
-        query = "SELECT id, username, role, password,status FROM users WHERE username=%s"
+        query = "SELECT id, username, role, password, status, first_login FROM users WHERE username=%s"
         user = execute_fetchone(query, (username,))
         if not user:
             return ({"error":"user not found please check the information you entered"}),404
@@ -51,6 +51,7 @@ def change_password():
         query = "UPDATE users SET password = %s WHERE id = %s"
         params = (hash_password, user_id)
         execute_modifi(query, params = params)
+        execute_modifi("UPDATE users SET first_login = 0 WHERE id = %s", (user_id,))
         return jsonify({"success":"password updated successfully"}), 200
     except Exception as e:
         return jsonify({"error":str(e)})
