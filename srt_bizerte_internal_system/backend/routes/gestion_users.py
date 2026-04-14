@@ -113,10 +113,10 @@ def archive_bus(id):
     except Exception as e:
         return jsonify({"Erreur DB", str(e)})
 
-
 @gest_user_bp.route("/delete_user/<int:id>", methods = ['DELETE'])
+@jwt_required()
+@role_required("admin")
 def delete_user(id):
-    return jsonify({"error":"this endpoint is disabled"}), 403
     user = execute_fetchone("SELECT username, role FROM users WHERE id = %s", (id,))
     if not user:
         return jsonify({"error":"user not found"}), 404

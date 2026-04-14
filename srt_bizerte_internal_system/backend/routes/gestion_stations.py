@@ -107,7 +107,7 @@ def modifier_station(id_station):
     new_long = data.get("Longitude")
     
     if not new_libelle and not new_lat and not new_long:
-        return jsonify({"erreur":"Veuillez saisir au moins une valeur à modifier"})
+        return jsonify({"erreur":"Veuillez saisir au moins une valeur à modifier"}), 400
     try:
         query = "SELECT libelle_station, latitude, longitude FROM stations WHERE id_station = %s"
         params = (id_station,)
@@ -125,7 +125,7 @@ def modifier_station(id_station):
         params = (new_libelle,new_lat, new_long)
         is_exist = execute_fetchone(query, params = params)
         if is_exist:
-            return jsonify({"message":"update faild due to existing value with the same info"})
+            return jsonify({"error":"update faild due to existing value with the same info"}), 400
         execute_modifi("UPDATE stations SET libelle_station=%s, latitude=%s, longitude=%s WHERE id_station=%s",
                         params = (new_libelle, new_lat, new_long, id_station))
         return jsonify({"Succès": "Station modifiée !"}), 200
@@ -133,8 +133,8 @@ def modifier_station(id_station):
         return jsonify({"Erreur DB": str(e)})
 
 @gest_station_bp.route('/archive_station/<int:id_station>', methods = ['PUT'])
-#@jwt_required()
-#@role_required("responsable")
+@jwt_required()
+@role_required("responsable")
 def archive_station(id_station):
     status = request.json.get("status")
     if status not in ("active", "inactive"):
@@ -162,6 +162,8 @@ def archive_station(id_station):
         return jsonify ({"Succès": "station archived"}), 200
     except Exception as e:
         return jsonify({"Erreur DB", str(e)})
+    
+
 @gest_station_bp.route('/archive_station_for_spec_ligne/<int:id_station>/<int:id_ligne>', methods = ['PUT'])
 @jwt_required()
 @role_required("responsable")
@@ -199,6 +201,8 @@ def archive_station_for_spec_ligne(id_station, id_ligne, ordre):
         return jsonify({"Erreur DB", str(e)})
 
 @gest_station_bp.route('/supprimer_station/<int:id_station>', methods = ['DELETE'])
+@jwt_required()
+@role_required("responsable")
 def supprimer_station(id_station):
     query = "SELECT id_station FROM stations WHERE id_station = %s"
     is_exists = execute_fetchone(query, params = (id_station,))
@@ -226,8 +230,10 @@ def supprimer_station(id_station):
     except Exception as e:
         return jsonify({"Erreur DB": str(e)})
     
-@gest_station_bp.route('/supprimer_ligne_station/<int:id_station>/<int:id_ligne>', methods = ['DELETE'])
-def supprimer_ligne_station(id_station, id_ligne):
+@gest_station_bp.route('/supprimer_association/<int:id_station>/<int:id_ligne>', methods = ['DELETE'])
+@jwt_required()
+@role_required("responsable")
+def supprimer_association(id_station, id_ligne):
     query = "SELECT id_station FROM ligne_stations WHERE id_station = %s AND id_ligne = %s"
     is_exists = execute_fetchone(query, params = (id_station,id_ligne))
     if not is_exists:
