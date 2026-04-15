@@ -8,3 +8,4 @@ class User(db.Model):
     email = db.Column(db.varchar(255))
     password = db.Column(db.enum('admin', 'responsable', 'agent'))
     role = db.Column(db.varchar(255))
+    status = db.Column(db.enum('actif','inactif'))
