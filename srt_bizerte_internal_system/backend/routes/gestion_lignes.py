@@ -8,18 +8,19 @@ gest_ligne_bp = Blueprint('gest_ligne', __name__)
 @gest_ligne_bp.route('/get_ligne', methods = ['GET'])
 @jwt_required()
 def get_lignes():
-    query = "SELECT id_ligne, libelle_ligne, id_agence FROM lignes"
+    query = "SELECT id_ligne, libelle_ligne, id_agence, status FROM lignes"
     lignes_rows = execute_fetchall(query)
     lignes = []
     for ligne in lignes_rows:
         lignes.append({"ligne_ID":ligne[0],
                       "Name": ligne[1],
-                      "Agence_ID":ligne[2]})
+                      "Agence_ID":ligne[2],
+                      "status":ligne[3]})
     return jsonify(lignes)
 
+@gest_ligne_bp.route('/ajouter_ligne', methods = ['POST'])
 @jwt_required()
 @role_required("responsable")
-@gest_ligne_bp.route('/ajouter_ligne', methods = ['POST'])
 def ajouter_ligne():
     data = request.json
     libelle = data.get('libelle')
@@ -89,7 +90,7 @@ def archive_bus(id_ligne):
     if status not in ("active", "inactive"):
         return jsonify({"error": "unvalide status used!"}), 400
     query = "SELECT id_ligne,status FROM lignes WHERE id_ligne = %s"
-    params = (id_ligne,status)
+    params = (id_ligne,)
     is_exist = execute_fetchone(query, params=params)
     if not is_exist:
         return jsonify({"erreur": "ligne non trouvée"}),404
@@ -103,14 +104,22 @@ def archive_bus(id_ligne):
     except Exception as e:
         return jsonify({"Erreur DB", str(e)})
 
-@gest_ligne_bp.route('/supprimer_ligne/<int:id_ligne>', methods = ['DELETE'])              
+@gest_ligne_bp.route('/supprimer_ligne/<int:id_ligne>', methods = ['DELETE'])  
+@jwt_required()
+@role_required("responsable")            
 def supprimer_ligne(id_ligne):
-    return jsonify({"error":"this endpoint is disabled"}),403
     query = "SELECT new_libelle, id_agence FROM lignes WHERE id_ligne = %s"
     params = (id_ligne,)
     is_exist = execute_fetchone(query, params = params)
     if not is_exist:
          return jsonify({'erreur':'ligne non trouvé'}), 404
+    query = "SELECT id_ligne FROM ligne_stations AS ls" \
+    "JOIN passage_stations AS ps" \
+    "ON ls.id = ps.id_ligne_station" \
+    " WHERE id_lignes = %s"
+    is_used = execute_fetchone(query, params = params)
+    if is_used:
+        return jsonify({'erreur':'ligne is associated in passage stations'}), 400
     query = "DELETE FROM lignes WHERE id_ligne=%s"
     params = (id_ligne,)
     try:

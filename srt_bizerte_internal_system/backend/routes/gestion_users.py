@@ -3,15 +3,15 @@ from db.database import execute_fetchall, execute_fetchone, execute_modifi
 from services.utils import role_required
 from werkzeug.security import generate_password_hash
 from flask_jwt_extended import jwt_required
-from services.email_service import send_email  # 🔥 NEW
+from services.email_service import send_email 
 
 gest_user_bp = Blueprint("gest_user", __name__)
 
-# ================= GET ALL USERS =================
 @gest_user_bp.route("/get_users", methods=['GET'])
 @jwt_required()
 @role_required("responsable", "admin")
 def get_users():
+    username = request.args.get("username")
     try:
         query = "SELECT id, username, role, email FROM users"
         rows = execute_fetchall(query)
@@ -30,8 +30,6 @@ def get_users():
     except Exception as e:
         return jsonify({"error": str(e)}), 400
 
-
-# ================= GET ONE USER =================
 @gest_user_bp.route("/get_user/<int:id>", methods=['GET'])
 @jwt_required()
 @role_required("responsable", "admin")
@@ -52,8 +50,6 @@ def get_user(id):
     except Exception as e:
         return jsonify({"error": str(e)}), 400
 
-
-# ================= ADD USER + EMAIL =================
 @gest_user_bp.route("/add_user", methods=['POST'])
 @jwt_required()
 @role_required("admin")
@@ -76,7 +72,6 @@ def add_user():
 
         execute_modifi(query, params)
 
-        # 🔥 SEND EMAIL
         send_email(email, username, password)
 
         return jsonify({"message": "User created + email sent"}), 200
@@ -85,7 +80,6 @@ def add_user():
         return jsonify({"error": str(e)}), 400
 
 
-# ================= UPDATE USER =================
 @gest_user_bp.route("/update_user/<int:id>", methods=['PUT'])
 @jwt_required()
 @role_required("admin")
@@ -103,7 +97,6 @@ def update_user(id):
         new_username = user[0]
     if not new_role:
         new_role = user[1]
-
     try:
         query = "UPDATE users SET username=%s, role=%s WHERE id=%s"
         params = (new_username, new_role, id)
@@ -115,8 +108,6 @@ def update_user(id):
     except Exception as e:
         return jsonify({"error": str(e)}), 400
 
-
-# ================= ARCHIVE USER =================
 @gest_user_bp.route('/archive_user/<int:id>', methods=['PUT'])
 @jwt_required()
 @role_required("admin")
@@ -143,7 +134,6 @@ def archive_user(id):
         return jsonify({"error": str(e)}), 400
 
 
-# ================= DELETE USER =================
 @gest_user_bp.route("/delete_user/<int:id>", methods=['DELETE'])
 @jwt_required()
 @role_required("admin")

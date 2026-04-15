@@ -9,20 +9,21 @@ gest_bus_bp = Blueprint("gest_bus", __name__)
 @jwt_required()
 def get_bus():
     try:
-        query = "SELECT matricule_vehicule, type_vehicule, modele_vehicule FROM vehicules"
+        query = "SELECT matricule_vehicule, type_vehicule, modele_vehicule, status FROM vehicules"
         rows = execute_fetchall(query)
         buses = []
         for r in rows:
             buses.append({"matricule":r[0],
                           "type":r[1],
-                          "model":r[2]})
+                          "model":r[2],
+                          "status":r[3]})
         return jsonify(buses)
     except Exception as e:
             return jsonify({"Erreur DB": str(e)})
 
+@gest_bus_bp.route('/ajouter_bus', methods = ['POST'])
 @jwt_required()
 @role_required("responsable")
-@gest_bus_bp.route('/ajouter_bus', methods = ['POST'])
 def ajouter_bus():
     data = request.json
     matricule = data.get('matricule')
@@ -43,9 +44,9 @@ def ajouter_bus():
     else:
         return jsonify({"erreur":"remplir tous les champs pour ajouter un nouveau bus"})
 
+@gest_bus_bp.route('/modifier_bus/<string:matricule>', methods = ['PUT'])
 @jwt_required()
 @role_required("responsable")
-@gest_bus_bp.route('/modifier_bus/<string:matricule>', methods = ['PUT'])
 def modifier_bus(matricule):
     data = request.json
     new_type = data.get("new_type")
@@ -82,15 +83,15 @@ def modifier_bus(matricule):
         except Exception as e:
             return jsonify ({"Erreur DB": str(e)})
 
+@gest_bus_bp.route('/archive_bus/<string:matricule>', methods = ['PUT'])
 @jwt_required()
 @role_required("responsable")
-@gest_bus_bp.route('/archive_bus/<string:matricule>', methods = ['PUT'])
 def archive_bus(matricule):
     status = request.json.get("status")
     if status not in ("active", "inactive"):
         return jsonify({"error": "unvalide status used!"}), 400
     query = "SELECT matricule_vehicule,status FROM vehicules WHERE matricule_vehicule = %s"
-    params = (matricule,status)
+    params = (matricule,)
     is_exist = execute_fetchone(query, params=params)
     if not is_exist:
         return jsonify({"erreur": "bus non trouvé"}),404
@@ -104,15 +105,19 @@ def archive_bus(matricule):
     except Exception as e:
         return jsonify({"Erreur DB", str(e)})
 
-
 @gest_bus_bp.route('/supprimer_bus/<string:matricule>', methods = ['DELETE'])
+@jwt_required()
+@role_required("responsable")
 def supprimer_bus(matricule):
-    return {"error": "This endpoint is disabled"}, 403
     query = "SELECT matricule_vehicule FROM vehicules WHERE matricule_vehicule = %s"
     params = (matricule,)
     is_exist = execute_fetchone(query, params=params)
     if not is_exist:
         return jsonify({"erreur": "bus non trouvé"}),404
+    query = "SELECT id_vehicule FROM passage_stations WHERE matricule_vehicule = %s"
+    is_used = execute_fetchone(query, params=params)
+    if is_used:
+        return jsonify({"erreur": "bus associated with a value in passage_stations"}),400
     try: 
         query = "DELETE FROM vehicules WHERE matricule_vehicule=%s" 
         params = (matricule,)
