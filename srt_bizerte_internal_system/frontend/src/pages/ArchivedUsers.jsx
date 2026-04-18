@@ -3,12 +3,14 @@ import axios from 'axios';
 import { useAuth } from '../context/AuthContext';
 import { useMessage } from '../context/MessageContext';
 import { useNavigate } from 'react-router-dom';
-import { RefreshCcw, Shield, UserCog, User as UserIcon, ArrowLeft } from 'lucide-react';
+import { useSecurity } from '../context/SecurityContext';
+import { RefreshCcw, Shield, UserCog, User as UserIcon, ArrowLeft, Trash2 } from 'lucide-react';
 
 export default function ArchivedUsers() {
     const { user } = useAuth();
     const { showMessage } = useMessage();
     const navigate = useNavigate();
+    const { requireVerification } = useSecurity();
     
     const [archivedUsers, setArchivedUsers] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -25,7 +27,7 @@ export default function ArchivedUsers() {
                 headers: { Authorization: `Bearer ${token}` }
             });
             if (Array.isArray(res.data)) {
-                setArchivedUsers(res.data.filter(u => u.status === 'inactive'));
+                setArchivedUsers(res.data.filter(u => u.status === 'inactif'));
             } else {
                 setArchivedUsers([]);
             }
@@ -53,7 +55,7 @@ export default function ArchivedUsers() {
         if (!window.confirm("Voulez-vous vraiment réactiver cet utilisateur ?")) return;
         const token = localStorage.getItem('token');
         try {
-            await axios.put(`/gest_user/archive_user/${id}`, { status: 'active' }, {
+            await axios.put(`/gest_user/archive_user/${id}`, { status: 'actif' }, {
                 headers: { Authorization: `Bearer ${token}` }
             });
             showMessage("Succès", "L'utilisateur a été réactivé avec succès.", "success");
@@ -61,6 +63,23 @@ export default function ArchivedUsers() {
         } catch (err) {
             showMessage("Erreur", err.response?.data?.error || "Erreur lors de la réactivation", "error");
         }
+    };
+
+    const deleteUser = async (id) => {
+        if (!window.confirm("Voulez-vous vraiment supprimer cet utilisateur définitivement ? (Action irréversible)")) return;
+        
+        requireVerification(async () => {
+            const token = localStorage.getItem('token');
+            try {
+                await axios.delete(`/gest_user/delete_user/${id}`, {
+                    headers: { Authorization: `Bearer ${token}` }
+                });
+                showMessage("Succès", "Utilisateur supprimé avec succès.", "success");
+                fetchArchivedUsers();
+            } catch (err) {
+                showMessage("Erreur", err.response?.data?.error || "Erreur lors de la suppression", "error");
+            }
+        });
     };
 
     const RoleBadge = ({ role }) => {
@@ -118,6 +137,9 @@ export default function ArchivedUsers() {
                                             <td style={{ textAlign: 'right' }}>
                                                 <button onClick={() => reactivateUser(u.id)} className="btn-success" style={{ padding: '0.5rem 1rem', display: 'inline-flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.85rem' }} title="Réactiver ce compte">
                                                     <RefreshCcw size={16} /> Réactiver
+                                                </button>
+                                                <button onClick={() => deleteUser(u.id)} className="btn-danger" style={{ padding: '0.5rem 1rem', display: 'inline-flex', alignItems: 'center', gap: '0.5rem', marginLeft: '0.5rem', fontSize: '0.85rem' }} title="Supprimer Définitivement">
+                                                    <Trash2 size={16} /> Supprimer
                                                 </button>
                                             </td>
                                         </tr>

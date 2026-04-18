@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { useMessage } from '../context/MessageContext';
 import { useSecurity } from '../context/SecurityContext';
 import { useNavigate } from 'react-router-dom';
-import { Plus, Edit2, Archive, Shield, UserCog, User as UserIcon, X, History } from 'lucide-react';
+import { Plus, Edit2, Archive, Shield, UserCog, User as UserIcon, X, History, Trash2 } from 'lucide-react';
 
 export default function UserManagement() {
     const { user } = useAuth();
@@ -18,7 +18,7 @@ export default function UserManagement() {
     const [formData, setFormData] = useState({
         username: '',
         role: 'agent',
-        department: '',
+        email: '',
         password: ''
     });
 
@@ -39,7 +39,7 @@ export default function UserManagement() {
                 headers: { Authorization: `Bearer ${token}` }
             });
             if (Array.isArray(res.data)) {
-                setUsersList(res.data.filter(u => u.status !== 'inactive'));
+                setUsersList(res.data.filter(u => u.status !== 'inactif'));
             } else {
                 setUsersList([]);
             }
@@ -69,7 +69,7 @@ export default function UserManagement() {
                 headers: { Authorization: `Bearer ${token}` }
             });
             showMessage("Succès", "Utilisateur ajouté avec succès.", "success");
-            setFormData({ username: '', role: 'agent', department: '', password: '' });
+            setFormData({ username: '', role: 'agent', email: '', password: '' });
             setIsAddModalOpen(false);
             fetchUsers();
         } catch (err) {
@@ -83,9 +83,9 @@ export default function UserManagement() {
             const token = localStorage.getItem('token');
             try {
                 await axios.put(`/gest_user/update_user/${selectedId}`, {
-                    new_username: formData.username,
-                    new_role: formData.role,
-                    new_dep: formData.department
+                    username: formData.username,
+                    role: formData.role,
+                    email: formData.email
                 }, { headers: { Authorization: `Bearer ${token}` } });
                 showMessage("Succès", "Utilisateur mis à jour avec succès.", "success");
                 setIsEditModalOpen(false);
@@ -100,7 +100,7 @@ export default function UserManagement() {
         setFormData({
             username: u.username,
             role: u.role,
-            department: '',
+            email: u.email || '',
             password: ''
         });
         setSelectedId(u.id);
@@ -111,16 +111,33 @@ export default function UserManagement() {
         if (!window.confirm("Voulez-vous vraiment changer le statut de cet utilisateur ?")) return;
         
         requireVerification(async () => {
-            const targetStatus = currentStatus === 'active' ? 'inactive' : 'active';
+            const targetStatus = currentStatus === 'actif' ? 'inactif' : 'actif';
             const token = localStorage.getItem('token');
             try {
                 await axios.put(`/gest_user/archive_user/${id}`, { status: targetStatus }, {
                     headers: { Authorization: `Bearer ${token}` }
                 });
-                showMessage("Succès", `Utilisateur ${targetStatus === 'active' ? 'réactivé' : 'archivé'} avec succès.`, "success");
+                showMessage("Succès", `Utilisateur ${targetStatus === 'actif' ? 'réactivé' : 'archivé'} avec succès.`, "success");
                 fetchUsers();
             } catch (err) {
                 showMessage("Erreur", err.response?.data?.error || "Erreur lors du changement de statut", "error");
+            }
+        });
+    };
+
+    const deleteUser = async (id) => {
+        if (!window.confirm("Voulez-vous vraiment supprimer cet utilisateur définitivement ? (Action irréversible)")) return;
+        
+        requireVerification(async () => {
+            const token = localStorage.getItem('token');
+            try {
+                await axios.delete(`/gest_user/delete_user/${id}`, {
+                    headers: { Authorization: `Bearer ${token}` }
+                });
+                showMessage("Succès", "Utilisateur supprimé avec succès.", "success");
+                fetchUsers();
+            } catch (err) {
+                showMessage("Erreur", err.response?.data?.error || "Erreur lors de la suppression", "error");
             }
         });
     };
@@ -189,8 +206,11 @@ export default function UserManagement() {
                                                     <button onClick={() => startEdit(u)} style={{ color: 'var(--info)', padding: '0.5rem', background: 'rgba(14, 165, 233, 0.1)', borderRadius: 'var(--radius-sm)' }} title="Modifier">
                                                         <Edit2 size={16} />
                                                     </button>
-                                                    <button onClick={() => toggleArchive(u.id, u.status || 'active')} style={{ color: 'var(--danger)', padding: '0.5rem', background: 'rgba(239, 68, 68, 0.1)', borderRadius: 'var(--radius-sm)' }} title="Archiver">
+                                                    <button onClick={() => toggleArchive(u.id, u.status || 'actif')} style={{ color: 'var(--success)', padding: '0.5rem', background: 'rgba(34, 197, 94, 0.1)', borderRadius: 'var(--radius-sm)' }} title="Archiver/Désactiver">
                                                         <Archive size={16} />
+                                                    </button>
+                                                    <button onClick={() => deleteUser(u.id)} style={{ color: 'var(--danger)', padding: '0.5rem', background: 'rgba(239, 68, 68, 0.1)', borderRadius: 'var(--radius-sm)' }} title="Supprimer Définitivement">
+                                                        <Trash2 size={16} />
                                                     </button>
                                                 </td>
                                             )}
@@ -227,7 +247,7 @@ export default function UserManagement() {
                                 <select name="role" className="form-control" value={formData.role} onChange={handleInputChange} required>
                                     <option value="admin">Administrateur</option>
                                     <option value="responsable">Responsable</option>
-                                    <option value="user">user</option>
+                                    <option value="agent">Agent Normal</option>
                                 </select>
                             </div>
                             <div className="form-group" style={{ marginBottom: 0 }}>
@@ -235,8 +255,8 @@ export default function UserManagement() {
                                 <input type="password" name="password" className="form-control" value={formData.password} onChange={handleInputChange} required />
                             </div>
                             <div className="form-group" style={{ marginBottom: 0 }}>
-                                <label>Département</label>
-                                <input type="text" name="department" className="form-control" value={formData.department} onChange={handleInputChange} />
+                                <label>Email professionnel</label>
+                                <input type="email" name="email" className="form-control" value={formData.email} onChange={handleInputChange} required />
                             </div>
                             <div style={{ display: 'flex', gap: '1rem', marginTop: '1rem' }}>
                                 <button type="submit" className="btn-primary" style={{ flex: 1, justifyContent: 'center' }}>
@@ -275,8 +295,8 @@ export default function UserManagement() {
                                 </select>
                             </div>
                             <div className="form-group" style={{ marginBottom: 0 }}>
-                                <label>Département (optionnel)</label>
-                                <input type="text" name="department" className="form-control" value={formData.department} onChange={handleInputChange} />
+                                <label>Email professionnel</label>
+                                <input type="email" name="email" className="form-control" value={formData.email} onChange={handleInputChange} required />
                             </div>
                             <div style={{ display: 'flex', gap: '1rem', marginTop: '1rem' }}>
                                 <button type="submit" className="btn-primary" style={{ flex: 1, justifyContent: 'center' }}>

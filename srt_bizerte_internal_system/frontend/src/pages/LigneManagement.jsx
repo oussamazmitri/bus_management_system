@@ -3,7 +3,7 @@ import axios from 'axios';
 import { useAuth } from '../context/AuthContext';
 import { useMessage } from '../context/MessageContext';
 import { useSecurity } from '../context/SecurityContext';
-import { Plus, Edit2, Archive, RefreshCw, X } from 'lucide-react';
+import { Plus, Edit2, Archive, RefreshCw, X, Trash2, Map } from 'lucide-react';
 
 export default function LigneManagement() {
     const { user } = useAuth();
@@ -12,7 +12,7 @@ export default function LigneManagement() {
     const [lignes, setLignes] = useState([]);
     const [loading, setLoading] = useState(true);
 
-    const [activeTab, setActiveTab] = useState('active');
+    const [activeTab, setActiveTab] = useState('actif');
 
     // Form State
     const [formData, setFormData] = useState({ libelle: '', id_agence: '' });
@@ -20,7 +20,13 @@ export default function LigneManagement() {
     const [showEditModal, setShowEditModal] = useState(false);
     const [selectedId, setSelectedId] = useState('');
 
-    const canEdit = user && user[2] === 'responsable';
+    // Itinerary State
+    const [itineraryModalOpen, setItineraryModalOpen] = useState(false);
+    const [selectedLigne, setSelectedLigne] = useState(null);
+    const [ligneStations, setLigneStations] = useState([]);
+    const [loadingItinerary, setLoadingItinerary] = useState(false);
+
+    const canEdit = user && ['responsable', 'admin'].includes(user[2]);
 
     const fetchLignes = async () => {
         try {
@@ -97,13 +103,13 @@ export default function LigneManagement() {
 
     const toggleArchive = async (id, currentStatus) => {
         requireVerification(async () => {
-            const targetStatus = currentStatus === 'active' ? 'inactive' : 'active';
+            const targetStatus = currentStatus === 'actif' ? 'inactif' : 'actif';
             const token = localStorage.getItem('token');
             try {
                 await axios.put(`/gest_ligne/archive_ligne/${id}`, { status: targetStatus }, {
                     headers: { Authorization: `Bearer ${token}` }
                 });
-                showMessage("Succès", targetStatus === 'active' ? 'Ligne réactivée avec succès' : 'Ligne archivée avec succès', "success");
+                showMessage("Succès", targetStatus === 'actif' ? 'Ligne réactivée avec succès' : 'Ligne archivée avec succès', "success");
                 fetchLignes();
             } catch (err) {
                 showMessage("Erreur", err.response?.data?.erreur || err.response?.data?.error || "Erreur lors de l'archivage", "error");
@@ -111,17 +117,103 @@ export default function LigneManagement() {
         });
     };
 
+    const deleteLigne = async (id) => {
+        if (!window.confirm("Voulez-vous vraiment supprimer cette ligne définitivement ?")) return;
+        requireVerification(async () => {
+            const token = localStorage.getItem('token');
+            try {
+                await axios.delete(`/gest_ligne/supprimer_ligne/${id}`, {
+                    headers: { Authorization: `Bearer ${token}` }
+                });
+                showMessage("Succès", "Ligne supprimée avec succès", "success");
+                fetchLignes();
+            } catch (err) {
+                showMessage("Erreur", err.response?.data?.erreur || err.response?.data?.error || "Erreur lors de la suppression", "error");
+            }
+        });
+    };
+
+    // --- Itinerary Management ---
+    const openItinerary = (ligne) => {
+        setSelectedLigne(ligne);
+        setItineraryModalOpen(true);
+        fetchItinerary(ligne.ligne_ID);
+    };
+
+    const fetchItinerary = async (id_ligne) => {
+        setLoadingItinerary(true);
+        const token = localStorage.getItem('token');
+        try {
+            const res = await axios.get('/gest_ligne_station/get_ligne_station', {
+                headers: { Authorization: `Bearer ${token}` }
+            });
+            const filtered = res.data.filter(ls => ls.id_ligne === id_ligne).sort((a,b) => a.ordre - b.ordre);
+            setLigneStations(filtered);
+        } catch (err) {
+            showMessage("Erreur", "Erreur lors du chargement de l'itinéraire", "error");
+        } finally {
+            setLoadingItinerary(false);
+        }
+    };
+
+    const changeOrder = async (id_station, new_ordre) => {
+        if(!new_ordre) return;
+        requireVerification(async () => {
+             const token = localStorage.getItem('token');
+             try {
+                 await axios.put(`/gest_ligne_station/modifier_ligne_station_ordre/${selectedLigne.ligne_ID}/${id_station}`, 
+                    { new_ordre: parseInt(new_ordre) }, 
+                    { headers: { Authorization: `Bearer ${token}` } });
+                 showMessage("Succès", "Ordre modifié", "success");
+                 fetchItinerary(selectedLigne.ligne_ID);
+             } catch(err){
+                 showMessage("Erreur", err.response?.data?.erreur || err.response?.data?.error || "Impossible de modifier", "error");
+             }
+        });
+    };
+
+    const removeStationFromLigne = async (id_station, ordre) => {
+        if (!window.confirm("Supprimer l'association Station - Ligne ?")) return;
+        requireVerification(async () => {
+             const token = localStorage.getItem('token');
+             try {
+                 await axios.delete(`/gest_ligne_station/supprimer_association/${selectedLigne.ligne_ID}/${id_station}/${ordre}`, 
+                    { headers: { Authorization: `Bearer ${token}` } });
+                 showMessage("Succès", "Association supprimée", "success");
+                 fetchItinerary(selectedLigne.ligne_ID);
+             } catch(err){
+                 showMessage("Erreur", err.response?.data?.erreur || err.response?.data?.error || "Impossible de supprimer", "error");
+             }
+        });
+    };
+
+    const toggleStatusLigneStation = async (id_station, ordre, currentStatus) => {
+        const targetStatus = currentStatus === 'actif' ? 'inactif' : 'actif';
+        requireVerification(async () => {
+             const token = localStorage.getItem('token');
+             try {
+                 await axios.put(`/gest_ligne_station/archive_ligne_station/${selectedLigne.ligne_ID}/${id_station}/${ordre}`, 
+                    { status: targetStatus },
+                    { headers: { Authorization: `Bearer ${token}` } });
+                 showMessage("Succès", "Statut de l'association mis à jour", "success");
+                 fetchItinerary(selectedLigne.ligne_ID);
+             } catch(err){
+                 showMessage("Erreur", err.response?.data?.erreur || err.response?.data?.error || "Impossible de modifier le statut", "error");
+             }
+        });
+    };
+
     // Filtering
     const safeLignes = Array.isArray(lignes) ? lignes : [];
-    const activeLignes = safeLignes.filter(l => l.status !== 'inactive');
-    const archivedLignes = safeLignes.filter(l => l.status === 'inactive');
-    const displayLignes = activeTab === 'active' ? activeLignes : archivedLignes;
+    const activeLignes = safeLignes.filter(l => l.status !== 'inactif');
+    const archivedLignes = safeLignes.filter(l => l.status === 'inactif');
+    const displayLignes = activeTab === 'actif' ? activeLignes : archivedLignes;
 
-    const renderModalOverlay = (isOpen, onClose, title, children) => {
+    const renderModalOverlay = (isOpen, onClose, title, children, maxWidth = '500px') => {
         if (!isOpen) return null;
         return (
-            <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, backdropFilter: 'blur(4px)' }}>
-                <div className="card animate-fade-in" style={{ width: '100%', maxWidth: '500px', padding: '2rem', position: 'relative' }}>
+            <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, backdropFilter: 'blur(4px)' }} onClick={onClose}>
+                <div className="card animate-fade-in" style={{ width: '100%', maxWidth, padding: '2rem', position: 'relative', maxHeight: '90vh', overflowY: 'auto' }} onClick={e => e.stopPropagation()}>
                     <button type="button" onClick={(e) => { e.preventDefault(); onClose(); }} style={{ position: 'absolute', top: '1rem', right: '1rem', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-secondary)' }}>
                         <X size={24} />
                     </button>
@@ -149,8 +241,8 @@ export default function LigneManagement() {
             {/* Tabs */}
             <div style={{ display: 'flex', gap: '1rem', marginBottom: '2rem', borderBottom: '1px solid var(--border-color)' }}>
                 <button 
-                    onClick={() => setActiveTab('active')} 
-                    style={{ padding: '0.75rem 1.5rem', background: 'none', border: 'none', borderBottom: activeTab === 'active' ? '2px solid var(--primary)' : '2px solid transparent', color: activeTab === 'active' ? 'var(--primary)' : 'var(--text-secondary)', fontWeight: activeTab === 'active' ? 600 : 400, cursor: 'pointer', transition: 'all 0.2s' }}
+                    onClick={() => setActiveTab('actif')} 
+                    style={{ padding: '0.75rem 1.5rem', background: 'none', border: 'none', borderBottom: activeTab === 'actif' ? '2px solid var(--primary)' : '2px solid transparent', color: activeTab === 'actif' ? 'var(--primary)' : 'var(--text-secondary)', fontWeight: activeTab === 'actif' ? 600 : 400, cursor: 'pointer', transition: 'all 0.2s' }}
                 >
                     Lignes Actives ({activeLignes.length})
                 </button>
@@ -185,19 +277,27 @@ export default function LigneManagement() {
                                             <td>{ligne.Agence_ID}</td>
                                             {canEdit && (
                                                 <td style={{ textAlign: 'right', display: 'flex', justifyContent: 'flex-end', gap: '0.5rem' }}>
-                                                    {activeTab === 'active' ? (
+                                                    {activeTab === 'actif' ? (
                                                         <>
+                                                            <button onClick={() => openItinerary(ligne)} style={{ color: 'var(--primary)', padding: '0.5rem', background: 'var(--bg-surface)', borderRadius: 'var(--radius-sm)' }} title="Gérer l'itinéraire">
+                                                                <Map size={16} />
+                                                            </button>
                                                             <button onClick={() => startEdit(ligne)} style={{ color: 'var(--info)', padding: '0.5rem', background: 'rgba(14, 165, 233, 0.1)', borderRadius: 'var(--radius-sm)' }} title="Modifier">
                                                                 <Edit2 size={16} />
                                                             </button>
-                                                            <button onClick={() => toggleArchive(ligne.ligne_ID, ligne.status || 'active')} style={{ color: 'var(--danger)', padding: '0.5rem', background: 'rgba(239, 68, 68, 0.1)', borderRadius: 'var(--radius-sm)' }} title="Archiver">
+                                                            <button onClick={() => toggleArchive(ligne.ligne_ID, ligne.status || 'actif')} style={{ color: 'var(--danger)', padding: '0.5rem', background: 'rgba(239, 68, 68, 0.1)', borderRadius: 'var(--radius-sm)' }} title="Archiver">
                                                                 <Archive size={16} />
                                                             </button>
                                                         </>
                                                     ) : (
-                                                        <button onClick={() => toggleArchive(ligne.ligne_ID, 'inactive')} style={{ color: 'var(--success)', padding: '0.5rem', background: 'rgba(34, 197, 94, 0.1)', borderRadius: 'var(--radius-sm)' }} title="Réactiver">
-                                                            <RefreshCw size={16} />
-                                                        </button>
+                                                        <>
+                                                            <button onClick={() => toggleArchive(ligne.ligne_ID, 'inactif')} style={{ color: 'var(--success)', padding: '0.5rem', background: 'rgba(34, 197, 94, 0.1)', borderRadius: 'var(--radius-sm)' }} title="Réactiver">
+                                                                <RefreshCw size={16} />
+                                                            </button>
+                                                            <button onClick={() => deleteLigne(ligne.ligne_ID)} style={{ color: 'var(--danger)', padding: '0.5rem', background: 'rgba(239, 68, 68, 0.1)', borderRadius: 'var(--radius-sm)' }} title="Supprimer Définitivement">
+                                                                <Trash2 size={16} />
+                                                            </button>
+                                                        </>
                                                     )}
                                                 </td>
                                             )}
@@ -243,6 +343,70 @@ export default function LigneManagement() {
                     <button type="submit" className="btn-primary" style={{ marginTop: '1rem', justifyContent: 'center' }}>Enregistrer les modifications</button>
                 </form>
             )}
+
+            {/* Itinerary Modal */}
+            {renderModalOverlay(itineraryModalOpen, () => setItineraryModalOpen(false), `Itinéraire: ${selectedLigne?.Name}`, 
+                loadingItinerary ? (
+                    <div style={{ textAlign: 'center', color: 'var(--text-secondary)', padding: '2rem' }}>Chargement...</div>
+                ) : (
+                    <div>
+                        {ligneStations.length > 0 ? (
+                            <table style={{ width: '100%', borderCollapse: 'collapse', marginTop: '1rem' }}>
+                                <thead>
+                                    <tr style={{ borderBottom: '1px solid var(--border-color)', textAlign: 'left' }}>
+                                        <th style={{ padding: '0.5rem', width: '50px' }}>Ordre</th>
+                                        <th style={{ padding: '0.5rem' }}>Station</th>
+                                        <th style={{ padding: '0.5rem', textAlign: 'center' }}>Status</th>
+                                        <th style={{ padding: '0.5rem', textAlign: 'right' }}>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {ligneStations.map(ls => (
+                                        <tr key={ls.ligne_station_id} style={{ borderBottom: '1px solid var(--border-color)' }}>
+                                            <td style={{ padding: '0.5rem' }}>
+                                                <input 
+                                                    type="number" 
+                                                    defaultValue={ls.ordre} 
+                                                    onBlur={(e) => {
+                                                        if (e.target.value !== String(ls.ordre)) {
+                                                            changeOrder(ls.id_station, e.target.value);
+                                                        }
+                                                    }}
+                                                    style={{ width: '50px', background: 'var(--bg-surface)', border: '1px solid var(--border-color)', color: 'var(--text-primary)', padding: '0.25rem', borderRadius: '4px' }}
+                                                />
+                                            </td>
+                                            <td style={{ padding: '0.5rem' }}>{ls.libelle_station}</td>
+                                            <td style={{ padding: '0.5rem', textAlign: 'center' }}>
+                                                <span style={{ fontSize: '0.75rem', padding: '0.2rem 0.5rem', borderRadius: '12px', background: ls.status === 'actif' ? 'rgba(16, 185, 129, 0.1)' : 'rgba(239, 68, 68, 0.1)', color: ls.status === 'actif' ? 'var(--success)' : 'var(--danger)' }}>
+                                                    {ls.status}
+                                                </span>
+                                            </td>
+                                            <td style={{ padding: '0.5rem', textAlign: 'right', display: 'flex', gap: '0.5rem', justifyContent: 'flex-end' }}>
+                                                {ls.status === 'actif' ? (
+                                                    <button onClick={() => toggleStatusLigneStation(ls.id_station, ls.ordre, 'actif')} style={{ color: 'var(--danger)', padding: '0.25rem', background: 'rgba(239, 68, 68, 0.1)', borderRadius: '4px' }} title="Désactiver">
+                                                        <Archive size={14} />
+                                                    </button>
+                                                ) : (
+                                                    <button onClick={() => toggleStatusLigneStation(ls.id_station, ls.ordre, 'inactif')} style={{ color: 'var(--success)', padding: '0.25rem', background: 'rgba(34, 197, 94, 0.1)', borderRadius: '4px' }} title="Réactiver">
+                                                        <RefreshCw size={14} />
+                                                    </button>
+                                                )}
+                                                <button onClick={() => removeStationFromLigne(ls.id_station, ls.ordre)} style={{ color: 'var(--danger)', padding: '0.25rem', background: 'rgba(239, 68, 68, 0.1)', borderRadius: '4px' }} title="Retirer">
+                                                    <Trash2 size={14} />
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        ) : (
+                            <div style={{ textAlign: 'center', padding: '2rem', color: 'var(--text-secondary)' }}>
+                                Aucune station associée à cette ligne. Allez dans Stations pour associer.
+                            </div>
+                        )}
+                    </div>
+                )
+            , '700px')}
         </div>
     );
 }

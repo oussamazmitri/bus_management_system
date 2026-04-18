@@ -27,9 +27,9 @@ export const SecurityProvider = ({ children }) => {
         setIsVerifying(true);
 
         try {
-            // Verify by attempting to login with current username and provided password
-            const username = user[1]; // From AuthContext user array
-            await axios.post('/auth/login', { username, password });
+            // Verify by attempting to login with current email and provided password
+            const email = user[3]; // From AuthContext user array (index 3 is email)
+            await axios.post('/auth/login', { email, password });
             
             // If successful, execute the pending action
             if (pendingAction) {

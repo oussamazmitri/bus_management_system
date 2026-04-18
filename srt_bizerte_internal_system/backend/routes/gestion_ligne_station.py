@@ -1,7 +1,13 @@
 from flask import request, jsonify, Blueprint
 from flask_jwt_extended import jwt_required
 from services.utils import role_required
-from db.database import execute_fetchall, execute_fetchone, execute_modifi
+from db import db 
+from models.ligne_stations import LigneStation
+from models.lignes import Ligne
+from models.stations import Station
+from models.passage_stations import PassageStation
+from sqlalchemy import func, case, update
+
 
 gest_ligne_station_bp = Blueprint("/gest_ligne_station", __name__)
 
@@ -9,24 +15,28 @@ gest_ligne_station_bp = Blueprint("/gest_ligne_station", __name__)
 @jwt_required()
 def get_stations():
     try:
-        query = """
-            SELECT  ls.id, l.libelle_ligne, s.libelle_station, ls.ordre, ls.status
-            FROM stations s
-            JOIN ligne_station AS ls
-            ON s.id_station = ls.id_station
-            JOIN ligns AS l
-            ON l.id_ligne = ls.id_ligne
-            """
-        rows = execute_fetchall(query)
-        ligne_stations = []
-        for r in rows:
-            ligne_stations.append({"ligne_station_id":r[0],
+    
+        rows = db.session.query(LigneStation.id_ligne_station,
+                                Ligne.libelle_ligne,
+                                Station.libelle_station,
+                                LigneStation.ordre,
+                                LigneStation.status,
+                                Ligne.id_ligne,
+                                Station.id_station
+                                ).join(
+                                    Station, Station.id_station == LigneStation.id_station
+                                    ).join(
+                                        Ligne, Ligne.id_ligne == LigneStation.id_ligne
+                                    ).all()
+        results = [{"ligne_station_id":r[0],
                              "libelle_ligne": r[1],
                              "libelle_station":r[2],
                              "ordre":r[3],
-                             "status":r[4]
-                             })
-        return jsonify(ligne_stations)
+                             "status":r[4],
+                             "id_ligne": r[5],
+                             "id_station": r[6]
+                             } for r in rows ]
+        return jsonify(results)
     except Exception as e:
         return jsonify({"Erreur DB": str(e)})
     
@@ -39,134 +49,151 @@ def ajouter_station_into_ligne():
     id_ligne = data.get('id_ligne')
     ordre = data.get("ordre")
     direction = data.get("direction")
-    if not id_station  and not id_ligne and not ordre:
+    if not id_station or not id_ligne:
         return jsonify({"erreur":"Informations manquantes"}),400
     try:
-        query = "SELECT id_ligne, libelle_ligne FROM lignes WHERE id_ligne = %s"
-        params = (id_ligne,)
-        ligne = execute_fetchone(query, params = params)
+        ligne = Ligne.query.get(id_ligne)
         if not ligne:
             return jsonify({"erreur": "ligne non trouvé"}) ,404
-        query = "SELECT id_station FROM stations WHERE id_station =%s "
-        params = (id_station,)
-        station = execute_fetchone(query, params = params)
+        station = Station.query.get(id_station)
         if not station:
             return jsonify({"erreur": "station non trouvé"}) ,404
         
-        query = "SELECT MAX(ordre) FROM ligne_stations WHERE id_ligne=%s"
-        params = (id_ligne,)
-        max_ordre = execute_fetchone(query, params = params)
-        if ordre:
+        ligne_station = LigneStation.query.filter_by(
+        id_ligne = id_ligne, ordre = ordre).first()
+        if ligne_station:
+            return jsonify({"error":"association already exists"}), 409
+        ligne_used = LigneStation.query.filter_by(id_ligne = id_ligne).first()
+        if not ligne_used and (ordre != 1 or not ordre):
+            return jsonify({"error":"invalid order: order must be 1 for this case"}), 400
+        if not ligne_used and not ordre:
+            ordre = 1
+        elif ligne_used and not ordre:
+            max_ordre = db.session.query(func.max(LigneStation.ordre)).filter(
+        LigneStation.id_ligne==id_ligne).scalar()
+            ordre = max_ordre
+        
+        if ordre and ligne_used:
+            max_ordre = db.session.query(func.max(LigneStation.ordre)).filter(
+        LigneStation.id_ligne==id_ligne).scalar()
             if ordre > max_ordre+1:
-                return jsonify({"error":"missing inbetween stations"}),400
-            elif max_ordre:
-                max_ordre = max_ordre[0]
-                if ordre == max_ordre+1:
-                    execute_modifi("INSERT INTO ligne_stations (id_ligne, id_station, ordre) VALUES (%s,%s,%s)", 
-                        params = (id_ligne, id_station, ordre))
-                elif ordre <= max_ordre:
-                    for i in range(ordre+1,int(max_ordre)+1,1):
-                        query = "UPDATE ligne_stations SET ordre = ordre + 1  WHERE id_ligne != %s AND ordre = %s and id_station = %s"
-                        params = (id_ligne, i, id_station)
-                else:
-                    return jsonify ({"erreur": " erreur invalide"}), 400
-            else :
-                ordre = 1
-                execute_modifi("INSERT INTO ligne_stations (id_ligne, id_station, ordre) VALUES (%s,%s,%s)", 
-                               params = (id_ligne, id_station, ordre))
+                return jsonify({"error":"missing in between stations"}),400
+            elif ordre <= max_ordre:
+                db.session.query(LigneStation).filter(
+                    LigneStation.id_ligne == id_ligne,
+                    LigneStation.ordre >= ordre
+                ).update({LigneStation.ordre: LigneStation.ordre+1}, synchronize_session=False)
+        
+        new_association = LigneStation(id_ligne= id_ligne,
+                                        id_station = id_station,
+                                        ordre = ordre) 
+        db.session.add(new_association)
+        db.session.commit()
         return jsonify ({"Succès": "Station ajoutée avec succés"}) ,200
     except Exception as e:
         return jsonify({"Erreur DB": str(e)})
     
-@gest_ligne_station_bp.route('/modifier_ligne_station/<int:id_station>', methods = ['PUT'])
+@gest_ligne_station_bp.route('/modifier_ligne_station_ordre/<int:id_ligne>/<int:id_station>', methods = ['PUT'])
 @jwt_required()
 @role_required("responsable")
-def modifier_ligne_station(id_station,id_ligne):
+def modifier_ligne_station_ordre(id_station,id_ligne):
     data = request.json
     new_ordre = data.get("new_ordre")
     if not new_ordre :
         return jsonify({"erreur":"Veuillez saisir au moins une valeur à modifier"}),400
     try:
-        query = "SELECT ordre FROM ligne_stations WHERE id_station = %s and id_ligne = %s"
-        params = (id_station,id_ligne)
-        is_exist = execute_fetchone(query, params = params)
-        if is_exist:
+        ligne_station = LigneStation.query.filter_by(id_ligne = id_ligne, id_station = id_station).first()
+        if not ligne_station:
             return jsonify({"erreur":"association non trouvée"}),404
-        if is_exist[0]==new_ordre:
-            return jsonify({"error":"update faild due to existing value with the same info"}), 400
-        execute_modifi("UPDATE stations " \
-        "SET ordre = CASE " \
-        "WHEN ordre = %s THEN %s" \
-        "WHEN ordre = %s THEN %s " \
-        "ELSE ordre"\
-        "END" \
-        "WHERE id_ligne = %s AND ordre IN(%s,%s)",
-        params = (is_exist[0], new_ordre, new_ordre, is_exist[0],id_ligne,is_exist[0],new_ordre))
+        old_ordre = ligne_station.ordre
+        exists = db.session.query(LigneStation).filter_by(
+            id_ligne = id_ligne, ordre = new_ordre).first()
+        if not exists:
+            return jsonify({"error":"target ordre not found"}),404
+        if old_ordre==new_ordre:
+            return jsonify({"error":"update faild due to existing value with the same info"}), 409
+        temp_value = -999
+        db.session.execute(update(LigneStation).where(LigneStation.id_ligne==id_ligne,
+                    LigneStation.ordre == old_ordre).values(ordre = temp_value))
+        db.session.execute(update(LigneStation).where(LigneStation.id_ligne==id_ligne,
+             LigneStation.ordre ==new_ordre).values(ordre = old_ordre))
+        db.session.execute(update(LigneStation).where(LigneStation.id_ligne==id_ligne,
+                        LigneStation.ordre== temp_value ).values(
+                            ordre=new_ordre
+                        ))
+        db.session.commit()
         return jsonify({"Succès": "Station modifiée !"}), 200
     except Exception as e:
-        return jsonify({"Erreur DB": str(e)})
+        return jsonify({"Erreur": str(e)})
 
-@gest_ligne_station_bp.route('/archive_ligne_station_/<int:id_station>/<int:id_ligne>', methods = ['PUT'])
+@gest_ligne_station_bp.route('/archive_ligne_station/<int:id_ligne>/<int:id_station>/<int:ordre>', methods = ['PUT'])
 @jwt_required()
 @role_required("responsable")
 def archive_station_for_spec_ligne(id_station, id_ligne, ordre): 
     status = request.json.get("status")
-    if status not in ("active", "inactive"):
+    if status not in ("actif", "inactif"):
         return jsonify({"error": "unvalide status used!"}), 400
-    query = """SELECT id_ligne, id_station, status FROM ligne_stations " \
-    "WHERE id_station = %s AND id_ligne = %s AND ordre = %s """
-    params = (id_ligne, id_station, ordre)
-    is_exist = execute_fetchone(query, params=params)
+
+    is_exist = LigneStation.query.filter_by(
+        id_ligne = id_ligne, id_station = id_station, ordre = ordre).first()
     if not is_exist:
         return jsonify({"erreur": "ligne_station non trouvée"}),404
-    if is_exist[2] == status:
+    if is_exist.status == status:
         return jsonify({"error":f"the status is already {status}"}), 400
-    try:
-        query = "UPDATE ligne_stations SET status = %s " \
-        "WHERE id_ligne = %s AND id_station=%s  " 
-        params = (status,id_ligne, id_station)
-        execute_modifi(query, params = params)
-        query = """ UPDATE ligne_stations AS ls1 
-        JOIN (SELECT ordre FROM ligne_stations 
-        WHERE id_ligne = %s AND id_station = %s) AS ls2 
-        SET ls1.ordre = ls1.ordre - 1 
-        WHERE ls1.ordre > ls2.ordre AND ls1.status != "inactive" 
-        AND ls1.id_ligne = %s AND ls1.id_station != %s
-        """
-        params = (id_ligne, id_station, id_ligne, id_station)
-        try:
-            execute_modifi(query, params = params)
-        except:
-            return jsonify({"error":"something went wrong while updating orders in ligne_stations please update it manually"}),400
+    try: 
+        
+        LigneStation.query.filter_by(
+        id_ligne = id_ligne, id_station = id_station, ordre = ordre).update(
+            {LigneStation.status:status}
+        )
+        if status == 'inactif':
+            LigneStation.query.filter(
+                LigneStation.id_ligne == id_ligne,
+                LigneStation.id_station != id_station,
+                    LigneStation.ordre > ordre,
+                    LigneStation.status != 'inactif').update(
+                        {LigneStation.ordre: LigneStation.ordre-1}, synchronize_session=False)
+        elif status == "actif":
+            LigneStation.query.filter(
+                LigneStation.id_ligne == id_ligne,
+                LigneStation.id_station != id_station,
+                    LigneStation.ordre >= ordre,
+                    LigneStation.status != 'inactif').update(
+                        {LigneStation.ordre: LigneStation.ordre+1}, synchronize_session=False)
+        db.session.commit()
         return jsonify ({"Succès": "station archived"}), 200
     except Exception as e:
-        return jsonify({"Erreur DB", str(e)})
+        return jsonify({"Erreur": str(e)})
 
-@gest_ligne_station_bp.route('/supprimer_association/<int:id_station>/<int:id_ligne>', methods = ['DELETE'])
+@gest_ligne_station_bp.route('/supprimer_association/<int:id_ligne>/<int:id_station>/<int:ordre>', methods = ['DELETE'])
 @jwt_required()
 @role_required("responsable")
-def supprimer_association(id_station, id_ligne):
-    query = "SELECT id_station FROM ligne_stations WHERE id_station = %s AND id_ligne = %s"
-    is_exists = execute_fetchone(query, params = (id_station,id_ligne))
-    if not is_exists:
-        return jsonify({"erreur":"ligne_Station non trouvée"}), 404
+def supprimer_association(id_station, id_ligne,ordre):
+    is_exist = LigneStation.query.filter_by(
+        id_ligne = id_ligne, id_station = id_station, ordre = ordre).first()
+    if not is_exist:
+        return jsonify({"erreur": "ligne_station non trouvée"}),404
     query = """SELECT id_station FROM ligne_station as ls
     JOIN passage_stations as ps
     ON ls.id = ps.id_ligne_station
     WHERE ls.id_station = %s AND ls.id_ligne = %s
     """
-    is_used = execute_fetchone(query, params = (id_station, id_ligne))
+    is_used = PassageStation.query.join(
+        LigneStation,
+        LigneStation.id_ligne_station == PassageStation.id_ligne_station).filter(
+        LigneStation.id_ligne == id_ligne,
+        LigneStation.id_station == id_station,
+        LigneStation.ordre == ordre).first()                  
     if is_used:
         return jsonify({"error":"this ligne_station is associated with a value in passage_station"}),400
     try:
-        query = """UPDATE ligne_stations AS ls1
-        JOIN (SELECT id_station,id_ligne, ordre FROM ligne_stations AS ls2 
-        WHERE id_station = %s AND id_ligne =%s)
-        ON ls1.id = ls2.id
-        SET ordre = ordre -1
-        WHERE ls1.ordre > ls2.ordre AND ls1.status != "inactive" """
-        execute_modifi(query, params = (id_station,id_ligne))
-        execute_modifi("DELETE FROM ligne_station WHERE id_station=%s AND id_ligne = %s", (id_station,id_ligne))
+        LigneStation.query.filter(
+            LigneStation.id_ligne == id_ligne,
+              LigneStation.id_station != id_station,
+                LigneStation.ordre > ordre,
+                LigneStation.status != 'inactif').update(
+                    {LigneStation.ordre: LigneStation.ordre-1}, synchronize_session=False)
+        db.session.commit()
         return jsonify({"Succès": "Station supprimée !"}),200
     except Exception as e:
-        return jsonify({"Erreur DB": str(e)})
+        return jsonify({"Erreur": str(e)})

@@ -37,9 +37,7 @@ export default function ChangePassword() {
         setIsLoading(true);
         try {
             const payload = {
-                user_id: user[0],
-                username: user[1],
-                role: user[2],
+                email: user[3],
                 old_password: passwords.old_password,
                 new_password: passwords.new_password
             };

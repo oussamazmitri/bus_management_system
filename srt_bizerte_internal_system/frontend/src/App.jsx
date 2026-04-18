@@ -12,6 +12,8 @@ import StationManagement from './pages/StationManagement';
 import UserManagement from './pages/UserManagement';
 import ArchivedUsers from './pages/ArchivedUsers';
 import ChangePassword from './pages/ChangePassword';
+import AgenceManagement from './pages/AgenceManagement';
+import LigneStationManagement from './pages/LigneStationManagement';
 import './App.css';
 
 const ProtectedRoute = ({ children, allowedRoles }) => {
@@ -19,6 +21,10 @@ const ProtectedRoute = ({ children, allowedRoles }) => {
 
   if (!user) {
     return <Navigate to="/login" replace />;
+  }
+
+  if (user[5] === 1 && window.location.pathname !== '/change-password') {
+    return <Navigate to="/change-password" replace />;
   }
 
   if (allowedRoles && !allowedRoles.includes(user[2])) {
@@ -72,6 +78,18 @@ function AppRoutes() {
         <Route path="utilisateurs/archives" element={
           <ProtectedRoute allowedRoles={['admin', 'responsable']}>
             <ArchivedUsers />
+          </ProtectedRoute>
+        } />
+
+        <Route path="agences" element={
+          <ProtectedRoute allowedRoles={['admin', 'responsable', 'agent']}>
+            <AgenceManagement />
+          </ProtectedRoute>
+        } />
+
+        <Route path="lignestations" element={
+          <ProtectedRoute allowedRoles={['admin', 'responsable', 'agent']}>
+            <LigneStationManagement />
           </ProtectedRoute>
         } />
       </Route>

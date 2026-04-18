@@ -8,7 +8,9 @@ import {
     MapPin,
     Users,
     LogOut,
-    User as UserIcon
+    User as UserIcon,
+    Building,
+    GitMerge
 } from 'lucide-react';
 import logo from '../assets/logo.png';
 
@@ -75,11 +77,25 @@ export default function Layout() {
                         Gestion des Lignes
                     </NavLink>
 
+                    <NavLink to="/lignestations" className={({ isActive }) =>
+                        `nav-link ${isActive ? 'active' : ''}`
+                    } style={navLinkStyles}>
+                        <GitMerge size={20} />
+                        Lignes & Stations
+                    </NavLink>
+
                     <NavLink to="/stations" className={({ isActive }) =>
                         `nav-link ${isActive ? 'active' : ''}`
                     } style={navLinkStyles}>
                         <MapPin size={20} />
                         Gestion des Stations
+                    </NavLink>
+
+                    <NavLink to="/agences" className={({ isActive }) =>
+                        `nav-link ${isActive ? 'active' : ''}`
+                    } style={navLinkStyles}>
+                        <Building size={20} />
+                        Gestion des Agences
                     </NavLink>
 
                     {/* Render Users link only for admin or responsable */}

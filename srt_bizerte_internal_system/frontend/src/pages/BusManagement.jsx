@@ -3,7 +3,7 @@ import axios from 'axios';
 import { useAuth } from '../context/AuthContext';
 import { useMessage } from '../context/MessageContext';
 import { useSecurity } from '../context/SecurityContext';
-import { Plus, Edit2, Archive, RefreshCw, X } from 'lucide-react';
+import { Plus, Edit2, Archive, RefreshCw, X, Trash2 } from 'lucide-react';
 
 export default function BusManagement() {
     const { user } = useAuth();
@@ -12,15 +12,15 @@ export default function BusManagement() {
     const [buses, setBuses] = useState([]);
     const [loading, setLoading] = useState(true);
 
-    const [activeTab, setActiveTab] = useState('active');
+    const [activeTab, setActiveTab] = useState('actif');
 
     // Form State
-    const [formData, setFormData] = useState({ matricule: '', type_bus: '', modele: '' });
+    const [formData, setFormData] = useState({ matricule: '', type_bus: '', modele: '', etat: 'fonctionnel' });
     const [showCreateModal, setShowCreateModal] = useState(false);
     const [showEditModal, setShowEditModal] = useState(false);
-    const [selectedMatricule, setSelectedMatricule] = useState('');
+    const [selectedId, setSelectedId] = useState('');
 
-    const canEdit = user && user[2] === 'responsable';
+    const canEdit = user && ['responsable', 'admin'].includes(user[2]);
 
     const fetchBuses = async () => {
         try {
@@ -49,8 +49,8 @@ export default function BusManagement() {
     };
 
     const resetForm = () => {
-        setFormData({ matricule: '', type_bus: '', modele: '' });
-        setSelectedMatricule('');
+        setFormData({ matricule: '', type_bus: '', modele: '', etat: 'fonctionnel' });
+        setSelectedId('');
         setShowCreateModal(false);
         setShowEditModal(false);
     };
@@ -75,9 +75,10 @@ export default function BusManagement() {
         requireVerification(async () => {
             const token = localStorage.getItem('token');
             try {
-                await axios.put(`/gest_bus/modifier_bus/${selectedMatricule}`, {
+                await axios.put(`/gest_bus/modifier_bus/${selectedId}`, {
                     new_type: formData.type_bus,
-                    new_modele: formData.modele
+                    new_modele: formData.modele,
+                    new_etat: formData.etat
                 }, { headers: { Authorization: `Bearer ${token}` } });
                 showMessage("Succès", "Bus modifié avec succès !", "success");
                 resetForm();
@@ -89,20 +90,20 @@ export default function BusManagement() {
     };
 
     const startEdit = (bus) => {
-        setFormData({ matricule: bus.matricule, type_bus: bus.type, modele: bus.model });
-        setSelectedMatricule(bus.matricule);
+        setFormData({ matricule: bus.matricule, type_bus: bus.type, modele: bus.model, etat: bus.etat });
+        setSelectedId(bus.id);
         setShowEditModal(true);
     };
 
-    const toggleArchive = async (matricule, currentStatus) => {
+    const toggleArchive = async (id, currentStatus) => {
         requireVerification(async () => {
-            const targetStatus = currentStatus === 'active' ? 'inactive' : 'active';
+            const targetStatus = currentStatus === 'actif' ? 'inactif' : 'actif';
             const token = localStorage.getItem('token');
             try {
-                await axios.put(`/gest_bus/archive_bus/${matricule}`, { status: targetStatus }, {
+                await axios.put(`/gest_bus/archive_bus/${id}`, { status: targetStatus }, {
                     headers: { Authorization: `Bearer ${token}` }
                 });
-                showMessage("Succès", targetStatus === 'active' ? 'Bus réactivé avec succès' : 'Bus archivé avec succès', "success");
+                showMessage("Succès", targetStatus === 'actif' ? 'Bus réactivé avec succès' : 'Bus archivé avec succès', "success");
                 fetchBuses();
             } catch (err) {
                 showMessage("Erreur", err.response?.data?.erreur || err.response?.data?.error || "Erreur lors de l'archivage", "error");
@@ -110,17 +111,33 @@ export default function BusManagement() {
         });
     };
 
+    const deleteBus = async (id) => {
+        if (!window.confirm("Voulez-vous vraiment supprimer ce bus définitivement ?")) return;
+        requireVerification(async () => {
+            const token = localStorage.getItem('token');
+            try {
+                await axios.delete(`/gest_bus/supprimer_bus/${id}`, {
+                    headers: { Authorization: `Bearer ${token}` }
+                });
+                showMessage("Succès", "Bus supprimé avec succès", "success");
+                fetchBuses();
+            } catch (err) {
+                showMessage("Erreur", err.response?.data?.erreur || err.response?.data?.error || "Erreur lors de la suppression", "error");
+            }
+        });
+    };
+
     // Filtering
     const safeBuses = Array.isArray(buses) ? buses : [];
-    const activeBuses = safeBuses.filter(b => b.status !== 'inactive');
-    const archivedBuses = safeBuses.filter(b => b.status === 'inactive');
-    const displayBuses = activeTab === 'active' ? activeBuses : archivedBuses;
+    const activeBuses = safeBuses.filter(b => b.status !== 'inactif');
+    const archivedBuses = safeBuses.filter(b => b.status === 'inactif');
+    const displayBuses = activeTab === 'actif' ? activeBuses : archivedBuses;
 
     const renderModalOverlay = (isOpen, onClose, title, children) => {
         if (!isOpen) return null;
         return (
-            <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, backdropFilter: 'blur(4px)' }}>
-                <div className="card animate-fade-in" style={{ width: '100%', maxWidth: '500px', padding: '2rem', position: 'relative' }}>
+            <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, backdropFilter: 'blur(4px)' }} onClick={onClose}>
+                <div className="card animate-fade-in" style={{ width: '100%', maxWidth: '500px', padding: '2rem', position: 'relative' }} onClick={e => e.stopPropagation()}>
                     <button type="button" onClick={(e) => { e.preventDefault(); onClose(); }} style={{ position: 'absolute', top: '1rem', right: '1rem', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-secondary)' }}>
                         <X size={24} />
                     </button>
@@ -148,8 +165,8 @@ export default function BusManagement() {
             {/* Tabs */}
             <div style={{ display: 'flex', gap: '1rem', marginBottom: '2rem', borderBottom: '1px solid var(--border-color)' }}>
                 <button 
-                    onClick={() => setActiveTab('active')} 
-                    style={{ padding: '0.75rem 1.5rem', background: 'none', border: 'none', borderBottom: activeTab === 'active' ? '2px solid var(--primary)' : '2px solid transparent', color: activeTab === 'active' ? 'var(--primary)' : 'var(--text-secondary)', fontWeight: activeTab === 'active' ? 600 : 400, cursor: 'pointer', transition: 'all 0.2s' }}
+                    onClick={() => setActiveTab('actif')} 
+                    style={{ padding: '0.75rem 1.5rem', background: 'none', border: 'none', borderBottom: activeTab === 'actif' ? '2px solid var(--primary)' : '2px solid transparent', color: activeTab === 'actif' ? 'var(--primary)' : 'var(--text-secondary)', fontWeight: activeTab === 'actif' ? 600 : 400, cursor: 'pointer', transition: 'all 0.2s' }}
                 >
                     Bus Actifs ({activeBuses.length})
                 </button>
@@ -172,6 +189,7 @@ export default function BusManagement() {
                                     <th>Matricule</th>
                                     <th>Type</th>
                                     <th>Modèle</th>
+                                    <th>État</th>
                                     {canEdit && <th style={{ textAlign: 'right' }}>Actions</th>}
                                 </tr>
                             </thead>
@@ -182,21 +200,31 @@ export default function BusManagement() {
                                             <td><span style={{ fontWeight: 600 }}>{bus.matricule}</span></td>
                                             <td>{bus.type}</td>
                                             <td>{bus.model}</td>
+                                            <td>
+                                                <span className={`badge badge-${bus.etat === 'fonctionnel' ? 'admin' : (bus.etat === 'hors_service' ? 'archive' : 'responsable')}`}>
+                                                    {bus.etat.replace('_', ' ')}
+                                                </span>
+                                            </td>
                                             {canEdit && (
                                                 <td style={{ textAlign: 'right', display: 'flex', justifyContent: 'flex-end', gap: '0.5rem' }}>
-                                                    {activeTab === 'active' ? (
+                                                    {activeTab === 'actif' ? (
                                                         <>
                                                             <button onClick={() => startEdit(bus)} style={{ color: 'var(--info)', padding: '0.5rem', background: 'rgba(14, 165, 233, 0.1)', borderRadius: 'var(--radius-sm)' }} title="Modifier">
                                                                 <Edit2 size={16} />
                                                             </button>
-                                                            <button onClick={() => toggleArchive(bus.matricule, bus.status || 'active')} style={{ color: 'var(--danger)', padding: '0.5rem', background: 'rgba(239, 68, 68, 0.1)', borderRadius: 'var(--radius-sm)' }} title="Archiver">
+                                                            <button onClick={() => toggleArchive(bus.id, bus.status || 'actif')} style={{ color: 'var(--danger)', padding: '0.5rem', background: 'rgba(239, 68, 68, 0.1)', borderRadius: 'var(--radius-sm)' }} title="Archiver">
                                                                 <Archive size={16} />
                                                             </button>
                                                         </>
                                                     ) : (
-                                                        <button onClick={() => toggleArchive(bus.matricule, 'inactive')} style={{ color: 'var(--success)', padding: '0.5rem', background: 'rgba(34, 197, 94, 0.1)', borderRadius: 'var(--radius-sm)' }} title="Réactiver">
-                                                            <RefreshCw size={16} />
-                                                        </button>
+                                                        <>
+                                                            <button onClick={() => toggleArchive(bus.id, 'inactif')} style={{ color: 'var(--success)', padding: '0.5rem', background: 'rgba(34, 197, 94, 0.1)', borderRadius: 'var(--radius-sm)' }} title="Réactiver">
+                                                                <RefreshCw size={16} />
+                                                            </button>
+                                                            <button onClick={() => deleteBus(bus.id)} style={{ color: 'var(--danger)', padding: '0.5rem', background: 'rgba(239, 68, 68, 0.1)', borderRadius: 'var(--radius-sm)' }} title="Supprimer Définitivement">
+                                                                <Trash2 size={16} />
+                                                            </button>
+                                                        </>
                                                     )}
                                                 </td>
                                             )}
@@ -250,6 +278,16 @@ export default function BusManagement() {
                             <label>Modèle</label>
                             <input type="text" name="modele" className="form-control" value={formData.modele} onChange={handleInputChange} required />
                         </div>
+                    </div>
+                    <div className="form-group" style={{ marginBottom: 0 }}>
+                        <label>État du Véhicule</label>
+                        <select name="etat" className="form-control" value={formData.etat} onChange={handleInputChange} required>
+                            <option value="fonctionnel">Fonctionnel</option>
+                            <option value="panne">Panne</option>
+                            <option value="en_maitenance">En Maintenance</option>
+                            <option value="hors_service">Hors Service (Archivé)</option>
+                            <option value="en_attente">En Attente</option>
+                        </select>
                     </div>
                     <button type="submit" className="btn-primary" style={{ marginTop: '1rem', justifyContent: 'center' }}>Enregistrer les modifications</button>
                 </form>
