@@ -1,4 +1,4 @@
-from . import db
+from db import db
 
 class StatsStation(db.Model):
     __tablename__ = "stats_stations"

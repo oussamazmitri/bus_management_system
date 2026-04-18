@@ -12,6 +12,8 @@ import StationManagement from './pages/StationManagement';
 import UserManagement from './pages/UserManagement';
 import ArchivedUsers from './pages/ArchivedUsers';
 import ChangePassword from './pages/ChangePassword';
+import AgenceManagement from './pages/AgenceManagement';
+import LigneStationManagement from './pages/LigneStationManagement';
 import './App.css';
 
 const ProtectedRoute = ({ children, allowedRoles }) => {
@@ -72,6 +74,18 @@ function AppRoutes() {
         <Route path="utilisateurs/archives" element={
           <ProtectedRoute allowedRoles={['admin', 'responsable']}>
             <ArchivedUsers />
+          </ProtectedRoute>
+        } />
+
+        <Route path="agences" element={
+          <ProtectedRoute allowedRoles={['admin', 'responsable', 'agent']}>
+            <AgenceManagement />
+          </ProtectedRoute>
+        } />
+
+        <Route path="lignestations" element={
+          <ProtectedRoute allowedRoles={['admin', 'responsable', 'agent']}>
+            <LigneStationManagement />
           </ProtectedRoute>
         } />
       </Route>

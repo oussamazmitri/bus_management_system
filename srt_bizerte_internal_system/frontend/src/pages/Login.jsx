@@ -8,7 +8,7 @@ import logo from '../assets/logo.png';
 
 export default function Login() {
     const [formData, setFormData] = useState({
-        username: '',
+        email: '',
         password: ''
     });
     const [error, setError] = useState('');
@@ -28,12 +28,21 @@ export default function Login() {
 
         try {
             const payload = {
-                ...formData,
-                user_id: parseInt(formData.username, 10)
+                email: formData.email,
+                password: formData.password
             };
 
             const response = await axios.post('/auth/login', payload);
-            const userData = response.data.user;
+            
+            const userData = [
+                null, // id
+                response.data.username,
+                response.data.role,
+                response.data.email,
+                'actif',
+                null // first_login
+            ];
+            
             login(userData, response.data.token);
 
             // Redirect based on first_login flag (index 5 in user array)
@@ -65,12 +74,12 @@ export default function Login() {
                     
 
                     <div className="form-group">
-                        <label>Nom d'utilisateur</label>
+                        <label>Adresse e-mail</label>
                         <input
-                            type="text"
-                            name="username"
+                            type="email"
+                            name="email"
                             className="form-control"
-                            value={formData.username}
+                            value={formData.email}
                             onChange={handleChange}
                             required
                         />

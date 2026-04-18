@@ -1,11 +1,12 @@
-from . import db
+from db import db
 
 class User(db.Model):
     __tablename__ = "users"
 
     id = db.Column(db.Integer, primary_key=True)
-    username = db.Column(db.Varchar(50))
-    email = db.Column(db.varchar(255))
-    password = db.Column(db.enum('admin', 'responsable', 'agent'))
-    role = db.Column(db.varchar(255))
-    status = db.Column(db.enum('actif','inactif'))
+    username = db.Column(db.String(50), nullable= False)
+    email = db.Column(db.String(255), nullable = False, unique = False)
+    role = db.Column(db.Enum('admin', 'responsable', 'agent'))
+    password = db.Column(db.String(255),nullable = False)
+    status = db.Column(db.Enum('actif','inactif'))
+    first_time_log_in = db.Column(db.Boolean)

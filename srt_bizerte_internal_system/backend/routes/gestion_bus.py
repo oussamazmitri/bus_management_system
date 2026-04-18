@@ -1,7 +1,9 @@
-from db.database import execute_fetchall,execute_fetchone, execute_modifi
 from flask_jwt_extended import jwt_required
 from services.utils import role_required
 from flask import request, jsonify, Blueprint
+from db import db
+from models.vehicules import Vehicule
+from models.passage_stations import PassageStation
 
 gest_bus_bp = Blueprint("gest_bus", __name__)
 
@@ -9,15 +11,14 @@ gest_bus_bp = Blueprint("gest_bus", __name__)
 @jwt_required()
 def get_bus():
     try:
-        query = "SELECT matricule_vehicule, type_vehicule, modele_vehicule, status FROM vehicules"
-        rows = execute_fetchall(query)
-        buses = []
-        for r in rows:
-            buses.append({"matricule":r[0],
-                          "type":r[1],
-                          "model":r[2],
-                          "status":r[3]})
-        return jsonify(buses)
+        rows = Vehicule.query.all()
+        result = [{"id":r.id_vehicule,
+                   "matricule":r.matricule_vehicule,
+                   "type":r.type_vehicule,
+                   "model":r.modele_vehicule,
+                   "etat": r.etat,
+                   "status": 'inactif' if r.etat == 'hors_service' else 'actif'} for r in rows]
+        return jsonify(result)
     except Exception as e:
             return jsonify({"Erreur DB": str(e)})
 
@@ -29,99 +30,87 @@ def ajouter_bus():
     matricule = data.get('matricule')
     type_bus = data.get("type_bus")
     modele = data.get("modele")
+    etat = data.get("etat")
     if matricule and type_bus and modele:
-        query = "SELECT matricule_vehicule FROM vehicules WHERE matricule_vehicule = %s"
-        is_exist = execute_fetchone(query, params = (matricule, ))
+        if etat not in ('fonctionnel', 'panne','en_maitenance','hors_service','en_attente'):
+            return jsonify({"error":"invalid state"}), 400
+        is_exist = Vehicule.query.filter_by(matricule_vehicule = matricule).first()
         if is_exist:
-            return jsonify({"erreur":"bus deja existe"}), 400
+            return jsonify({"erreur":"Ce matricule de bus existe déjà"}), 400
         try:
-            query = "INSERT INTO vehicules (matricule_vehicule, type_vehicule, modele_vehicule) VALUES (%s,%s,%s)"
-            params = (matricule, type_bus, modele)
-            execute_modifi(query, params)
+            new_vehicule = Vehicule(matricule_vehicule = matricule,
+                                    type_vehicule = type_bus,
+                                    modele_vehicule = modele,
+                                    etat = 'fonctionnel'
+                                    )
+            db.session.add(new_vehicule)
+            db.session.commit()
             return jsonify({"Succès": "Bus ajouté !"}), 200
         except Exception as e:
             return jsonify({"Erreur DB": str(e)})
     else:
-        return jsonify({"erreur":"remplir tous les champs pour ajouter un nouveau bus"})
+        return jsonify({"erreur":"remplir tous les champs pour ajouter un nouveau bus"}), 400
 
-@gest_bus_bp.route('/modifier_bus/<string:matricule>', methods = ['PUT'])
+@gest_bus_bp.route('/modifier_bus/<int:id>', methods = ['PUT'])
 @jwt_required()
 @role_required("responsable")
-def modifier_bus(matricule):
+def modifier_bus(id):
     data = request.json
+    new_matricule = data.get("new_matricule")
     new_type = data.get("new_type")
     new_modele = data.get("new_modele")
-    if not new_type and not new_modele:
+    new_etat = data.get("new_etat")
+    if not new_type and not new_modele and not new_matricule and not new_etat:
         return jsonify({"Champs manquants": "Veuillez remplir tous les champs"})
-    query = "SELECT matricule_vehicule FROM vehicules WHERE matricule_vehicule = %s"
-    params = (matricule,)
-    is_exist = execute_fetchone(query, params)
-    if not is_exist:
-        return jsonify({"erreur": "bus non trouvé"}),404
-    if new_type and new_modele:
-        try:
-            query = "UPDATE vehicules SET type_vehicule=%s, modele_vehicule=%s WHERE matricule_vehicule=%s"
-            params = (new_type, new_modele, matricule)
-            execute_modifi(query, params = params)
-            return jsonify ({"Succès": "Bus modifié !"}), 200
-        except Exception as e:
-            return jsonify ({"Erreur DB": str(e)})
-    if new_type and not new_modele:
-        try: 
-            query = "UPDATE vehicules SET type_vehicule=%s WHERE matricule_vehicule=%s"
-            params = (new_type, matricule)
-            execute_modifi(query, params = params)
-            return jsonify ({"Succès": "Bus modifié !"}), 200
-        except Exception as e:
-            return jsonify ({"Erreur DB": str(e)})
-    if new_modele and not new_type:
-        try:
-            query = "UPDATE vehicules SET modele_vehicule=%s WHERE matricule_vehicule=%s"
-            params = (new_modele, matricule)
-            execute_modifi(query, params = params)
-            return jsonify ({"Succès": "Bus modifié !"}), 200
-        except Exception as e:
-            return jsonify ({"Erreur DB": str(e)})
-
-@gest_bus_bp.route('/archive_bus/<string:matricule>', methods = ['PUT'])
-@jwt_required()
-@role_required("responsable")
-def archive_bus(matricule):
-    status = request.json.get("status")
-    if status not in ("active", "inactive"):
-        return jsonify({"error": "unvalide status used!"}), 400
-    query = "SELECT matricule_vehicule,status FROM vehicules WHERE matricule_vehicule = %s"
-    params = (matricule,)
-    is_exist = execute_fetchone(query, params=params)
-    if not is_exist:
-        return jsonify({"erreur": "bus non trouvé"}),404
-    if is_exist[1] == status:
-        return jsonify({"error":f"the status is already {status}"}), 400
-    try: 
-        query = "UPDATE vehicules SET status = %s WHERE matricule_vehicule=%s" 
-        params = (status, matricule)
-        execute_modifi(query, params = params)
-        return jsonify ({"Succès": "Bus archived"}), 200
+    if new_etat not in ('fonctionnel', 'panne','en_maitenance','hors_service','en_attente'):
+        return jsonify({"error":"invalid state"}), 400
+    try:
+        vehicule = Vehicule.query.get(id)
+        if not vehicule:
+            return jsonify({"erreur": "bus non trouvé"}),404
+        if new_matricule:
+            vehicule.matricule_vehicule = new_matricule
+        if new_type:
+            vehicule.type_vehicule = new_type
+        if new_modele:
+            vehicule.modele_vehicule = new_modele
+        if new_etat:
+            vehicule.etat = new_etat
+        db.session.commit()
+        return jsonify ({"Succès": "Bus modifié !"}), 200
     except Exception as e:
-        return jsonify({"Erreur DB", str(e)})
+        return jsonify ({"Erreur DB": str(e)})
 
-@gest_bus_bp.route('/supprimer_bus/<string:matricule>', methods = ['DELETE'])
+@gest_bus_bp.route('/archive_bus/<int:id>', methods=['PUT'])
 @jwt_required()
 @role_required("responsable")
-def supprimer_bus(matricule):
-    query = "SELECT matricule_vehicule FROM vehicules WHERE matricule_vehicule = %s"
-    params = (matricule,)
-    is_exist = execute_fetchone(query, params=params)
-    if not is_exist:
-        return jsonify({"erreur": "bus non trouvé"}),404
-    query = "SELECT id_vehicule FROM passage_stations WHERE matricule_vehicule = %s"
-    is_used = execute_fetchone(query, params=params)
-    if is_used:
-        return jsonify({"erreur": "bus associated with a value in passage_stations"}),400
-    try: 
-        query = "DELETE FROM vehicules WHERE matricule_vehicule=%s" 
-        params = (matricule,)
-        execute_modifi(query, params = params)
+def archive_bus(id):
+    status = request.json.get("status")
+    if status not in ("actif", "inactif"):
+        return jsonify({"erreur": "Statut invalide"}), 400
+    
+    vehicule = Vehicule.query.get(id)
+    if not vehicule:
+        return jsonify({"erreur": "Bus non trouvé"}), 404
+    
+    
+    vehicule.etat = 'hors_service' if status == 'inactif' else 'fonctionnel'
+    db.session.commit()
+    return jsonify({"Succès": "Statut du bus mis à jour"}), 200
+
+@gest_bus_bp.route('/supprimer_bus/<int:id>', methods = ['DELETE'])
+@jwt_required()
+@role_required("responsable")
+def supprimer_bus(id):
+    try:
+        vehicule = Vehicule.query.get(id)
+        if not vehicule:
+            return jsonify({"erreur": "bus non trouvé"}),404
+        is_used = PassageStation.query.filter_by(id_vehicule = id).first()
+        if is_used:
+            return jsonify({"erreur": "bus associated with a value in passage_stations"}),400
+        db.session.delete(vehicule)
+        db.session.commit()
         return jsonify ({"Succès": "Bus supprimé !"}), 200
     except Exception as e:
         return jsonify({"Erreur DB", str(e)})

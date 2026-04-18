@@ -3,7 +3,7 @@ import axios from 'axios';
 import { useAuth } from '../context/AuthContext';
 import { useMessage } from '../context/MessageContext';
 import { useSecurity } from '../context/SecurityContext';
-import { Plus, Edit2, Archive, MapPin, Link as LinkIcon, RefreshCw, X } from 'lucide-react';
+import { Plus, Edit2, Archive, MapPin, Link as LinkIcon, RefreshCw, X, Trash2 } from 'lucide-react';
 
 export default function StationManagement() {
     const { user } = useAuth();
@@ -13,7 +13,7 @@ export default function StationManagement() {
     const [lignes, setLignes] = useState([]);
     const [loading, setLoading] = useState(true);
 
-    const [activeTab, setActiveTab] = useState('active');
+    const [activeTab, setActiveTab] = useState('actif');
     
     // Station Form State
     const [stationFormData, setStationFormData] = useState({
@@ -35,7 +35,7 @@ export default function StationManagement() {
     const [showEditModal, setShowEditModal] = useState(false);
     const [selectedId, setSelectedId] = useState('');
 
-    const canEdit = user && user[2] === 'responsable';
+    const canEdit = user && ['responsable', 'admin'].includes(user[2]);
 
     const fetchData = async () => {
         try {
@@ -92,7 +92,13 @@ export default function StationManagement() {
         e.preventDefault();
         const token = localStorage.getItem('token');
         try {
-            await axios.post('/gest_station/ajouter_station', stationFormData, {
+            // Sanitize: Convert empty strings to null for the backend
+            const sanitizedData = {
+                ...stationFormData,
+                Latitude: stationFormData.Latitude === '' ? null : stationFormData.Latitude,
+                Longitude: stationFormData.Longitude === '' ? null : stationFormData.Longitude
+            };
+            await axios.post('/gest_station/ajouter_station', sanitizedData, {
                 headers: { Authorization: `Bearer ${token}` }
             });
             showMessage("Succès", 'Station ajoutée avec succès !', "success");
@@ -108,10 +114,14 @@ export default function StationManagement() {
         requireVerification(async () => {
             const token = localStorage.getItem('token');
             try {
+                // Sanitize: Convert empty strings to null
+                const lat = stationFormData.Latitude === '' ? null : stationFormData.Latitude;
+                const lng = stationFormData.Longitude === '' ? null : stationFormData.Longitude;
+                
                 await axios.put(`/gest_station/modifier_station/${selectedId}`, {
                     Libellé: stationFormData.Libellé_station,
-                    Latitude: stationFormData.Latitude,
-                    Longitude: stationFormData.Longitude
+                    Latitude: lat,
+                    Longitude: lng
                 }, { headers: { Authorization: `Bearer ${token}` } });
                 showMessage("Succès", 'Station modifiée avec succès !', "success");
                 resetStationForm();
@@ -141,13 +151,13 @@ export default function StationManagement() {
 
     const toggleArchive = async (id, currentStatus) => {
         requireVerification(async () => {
-            const targetStatus = currentStatus === 'active' ? 'inactive' : 'active';
+            const targetStatus = currentStatus === 'actif' ? 'inactif' : 'actif';
             const token = localStorage.getItem('token');
             try {
                 await axios.put(`/gest_station/archive_station/${id}`, { status: targetStatus }, {
                     headers: { Authorization: `Bearer ${token}` }
                 });
-                showMessage("Succès", targetStatus === 'active' ? 'Station réactivée avec succès' : 'Station archivée avec succès', "success");
+                showMessage("Succès", targetStatus === 'actif' ? 'Station réactivée avec succès' : 'Station archivée avec succès', "success");
                 fetchData();
             } catch (err) {
                 showMessage("Erreur", err.response?.data?.erreur || err.response?.data?.error || 'Erreur lors de l\'archivage', 'error');
@@ -155,9 +165,25 @@ export default function StationManagement() {
         });
     };
 
+    const deleteStation = async (id) => {
+        if (!window.confirm("Voulez-vous vraiment supprimer cette station définitivement ?")) return;
+        requireVerification(async () => {
+            const token = localStorage.getItem('token');
+            try {
+                await axios.delete(`/gest_station/supprimer_station/${id}`, {
+                    headers: { Authorization: `Bearer ${token}` }
+                });
+                showMessage("Succès", "Station supprimée avec succès", "success");
+                fetchData();
+            } catch (err) {
+                showMessage("Erreur", err.response?.data?.erreur || err.response?.data?.error || "Erreur lors de la suppression", "error");
+            }
+        });
+    };
+
     const startEdit = (station) => {
         setStationFormData({
-            Libellé_station: station.libellle_station,
+            Libellé_station: station.libelle_station,
             Latitude: station.latitude,
             Longitude: station.logitude
         });
@@ -167,17 +193,17 @@ export default function StationManagement() {
 
     // Filtering
     const safeStations = Array.isArray(stations) ? stations : [];
-    const activeStations = safeStations.filter(s => s.status !== 'inactive');
-    const archivedStations = safeStations.filter(s => s.status === 'inactive');
-    const displayStations = activeTab === 'active' ? activeStations : archivedStations;
+    const activeStations = safeStations.filter(s => s.status !== 'inactif');
+    const archivedStations = safeStations.filter(s => s.status === 'inactif');
+    const displayStations = activeTab === 'actif' ? activeStations : archivedStations;
 
     // Render Modal Helpers
     const renderModalOverlay = (isOpen, onClose, title, children) => {
         if (!isOpen) return null;
         return (
-            <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, backdropFilter: 'blur(4px)' }}>
-                <div className="card animate-fade-in" style={{ width: '100%', maxWidth: '500px', padding: '2rem', position: 'relative' }}>
-                    <button onClick={(e) => { e.preventDefault(); onClose(); }} style={{ position: 'absolute', top: '1rem', right: '1rem', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-secondary)' }}>
+            <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, backdropFilter: 'blur(4px)' }} onClick={onClose}>
+                <div className="card animate-fade-in" style={{ width: '100%', maxWidth: '500px', padding: '2rem', position: 'relative' }} onClick={e => e.stopPropagation()}>
+                    <button type="button" onClick={(e) => { e.preventDefault(); onClose(); }} style={{ position: 'absolute', top: '1rem', right: '1rem', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-secondary)' }}>
                         <X size={24} />
                     </button>
                     <h3 style={{ marginBottom: '1.5rem' }}>{title}</h3>
@@ -209,8 +235,8 @@ export default function StationManagement() {
             {/* Tabs */}
             <div style={{ display: 'flex', gap: '1rem', marginBottom: '2rem', borderBottom: '1px solid var(--border-color)' }}>
                 <button 
-                    onClick={() => setActiveTab('active')} 
-                    style={{ padding: '0.75rem 1.5rem', background: 'none', border: 'none', borderBottom: activeTab === 'active' ? '2px solid var(--primary)' : '2px solid transparent', color: activeTab === 'active' ? 'var(--primary)' : 'var(--text-secondary)', fontWeight: activeTab === 'active' ? 600 : 400, cursor: 'pointer', transition: 'all 0.2s' }}
+                    onClick={() => setActiveTab('actif')} 
+                    style={{ padding: '0.75rem 1.5rem', background: 'none', border: 'none', borderBottom: activeTab === 'actif' ? '2px solid var(--primary)' : '2px solid transparent', color: activeTab === 'actif' ? 'var(--primary)' : 'var(--text-secondary)', fontWeight: activeTab === 'actif' ? 600 : 400, cursor: 'pointer', transition: 'all 0.2s' }}
                 >
                     Stations Actives ({activeStations.length})
                 </button>
@@ -242,26 +268,31 @@ export default function StationManagement() {
                                     displayStations.map((station) => (
                                         <tr key={station.station_id}>
                                             <td style={{ color: 'var(--text-secondary)' }}>#{station.station_id}</td>
-                                            <td><span style={{ fontWeight: 600 }}>{station.libellle_station}</span></td>
+                                            <td><span style={{ fontWeight: 600 }}>{station.libelle_station}</span></td>
                                             <td style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
                                                 <MapPin size={14} style={{ display: 'inline', marginRight: '4px' }} />
-                                                {station.latitude}, {station.logitude}
+                                                {station.latitude ?? 'N/A'}, {station.logitude ?? 'N/A'}
                                             </td>
                                             {canEdit && (
                                                 <td style={{ textAlign: 'right', display: 'flex', justifyContent: 'flex-end', gap: '0.5rem' }}>
-                                                    {activeTab === 'active' ? (
+                                                    {activeTab === 'actif' ? (
                                                         <>
                                                             <button onClick={() => startEdit(station)} style={{ color: 'var(--info)', padding: '0.5rem', background: 'rgba(14, 165, 233, 0.1)', borderRadius: 'var(--radius-sm)' }} title="Modifier Infos Station">
                                                                 <Edit2 size={16} />
                                                             </button>
-                                                            <button onClick={() => toggleArchive(station.station_id, station.status || 'active')} style={{ color: 'var(--danger)', padding: '0.5rem', background: 'rgba(239, 68, 68, 0.1)', borderRadius: 'var(--radius-sm)' }} title="Archiver">
+                                                            <button onClick={() => toggleArchive(station.station_id, station.status || 'actif')} style={{ color: 'var(--danger)', padding: '0.5rem', background: 'rgba(239, 68, 68, 0.1)', borderRadius: 'var(--radius-sm)' }} title="Archiver">
                                                                 <Archive size={16} />
                                                             </button>
                                                         </>
                                                     ) : (
-                                                        <button onClick={() => toggleArchive(station.station_id, 'inactive')} style={{ color: 'var(--success)', padding: '0.5rem', background: 'rgba(34, 197, 94, 0.1)', borderRadius: 'var(--radius-sm)' }} title="Réactiver">
-                                                            <RefreshCw size={16} />
-                                                        </button>
+                                                        <>
+                                                            <button onClick={() => toggleArchive(station.station_id, 'inactif')} style={{ color: 'var(--success)', padding: '0.5rem', background: 'rgba(34, 197, 94, 0.1)', borderRadius: 'var(--radius-sm)' }} title="Réactiver">
+                                                                <RefreshCw size={16} />
+                                                            </button>
+                                                            <button onClick={() => deleteStation(station.station_id)} style={{ color: 'var(--danger)', padding: '0.5rem', background: 'rgba(239, 68, 68, 0.1)', borderRadius: 'var(--radius-sm)' }} title="Supprimer Définitivement">
+                                                                <Trash2 size={16} />
+                                                            </button>
+                                                        </>
                                                     )}
                                                 </td>
                                             )}
@@ -291,11 +322,11 @@ export default function StationManagement() {
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
                         <div className="form-group" style={{ marginBottom: 0 }}>
                             <label>Latitude</label>
-                            <input type="number" step="any" name="Latitude" className="form-control" value={stationFormData.Latitude} onChange={handleStationInputChange} required />
+                            <input type="number" step="any" name="Latitude" className="form-control" value={stationFormData.Latitude} onChange={handleStationInputChange} />
                         </div>
                         <div className="form-group" style={{ marginBottom: 0 }}>
                             <label>Longitude</label>
-                            <input type="number" step="any" name="Longitude" className="form-control" value={stationFormData.Longitude} onChange={handleStationInputChange} required />
+                            <input type="number" step="any" name="Longitude" className="form-control" value={stationFormData.Longitude} onChange={handleStationInputChange} />
                         </div>
                     </div>
                     <button type="submit" className="btn-primary" style={{ marginTop: '1rem', justifyContent: 'center' }}>Créer Station</button>
@@ -312,11 +343,11 @@ export default function StationManagement() {
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
                         <div className="form-group" style={{ marginBottom: 0 }}>
                             <label>Latitude</label>
-                            <input type="number" step="any" name="Latitude" className="form-control" value={stationFormData.Latitude} onChange={handleStationInputChange} required />
+                            <input type="number" step="any" name="Latitude" className="form-control" value={stationFormData.Latitude} onChange={handleStationInputChange} />
                         </div>
                         <div className="form-group" style={{ marginBottom: 0 }}>
                             <label>Longitude</label>
-                            <input type="number" step="any" name="Longitude" className="form-control" value={stationFormData.Longitude} onChange={handleStationInputChange} required />
+                            <input type="number" step="any" name="Longitude" className="form-control" value={stationFormData.Longitude} onChange={handleStationInputChange} />
                         </div>
                     </div>
                     <button type="submit" className="btn-primary" style={{ marginTop: '1rem', justifyContent: 'center' }}>Enregistrer les modifications</button>
@@ -331,7 +362,7 @@ export default function StationManagement() {
                         <select name="id_station" className="form-control" value={linkFormData.id_station} onChange={handleLinkInputChange} required>
                             <option value="">Sélectionner une station</option>
                             {activeStations.map(s => (
-                                <option key={s.station_id} value={s.station_id}>{s.libellle_station}</option>
+                                <option key={s.station_id} value={s.station_id}>{s.libelle_station}</option>
                             ))}
                         </select>
                     </div>
