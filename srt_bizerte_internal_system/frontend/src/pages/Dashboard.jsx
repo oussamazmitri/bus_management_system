@@ -12,25 +12,33 @@ export default function Dashboard() {
     const [selectedDate, setSelectedDate] = useState('all');
     const [viewMode, setViewMode] = useState('lignes'); // lignes, stations, ligne_stations
 
+    const fetchStats = async (showLoading = true) => {
+        if (showLoading) setLoading(true);
+        try {
+            const token = localStorage.getItem('token');
+            const res = await axios.get(`/stats/dashboard_summary?date=${selectedDate}`, {
+                headers: { Authorization: `Bearer ${token}` }
+            });
+            setStats(res.data);
+            setError('');
+        } catch (err) {
+            const errorDetails = err.response?.data?.error || err.message;
+            setError(`Serveur Python inaccessible ou erreur interne : ${errorDetails}. Fermez les anciens terminaux et relancez start_all.bat`);
+            console.error(err);
+        } finally {
+            if (showLoading) setLoading(false);
+        }
+    };
+
     useEffect(() => {
-        const fetchStats = async () => {
-            setLoading(true);
-            try {
-                const token = localStorage.getItem('token');
-                const res = await axios.get(`/stats/dashboard_summary?date=${selectedDate}`, {
-                    headers: { Authorization: `Bearer ${token}` }
-                });
-                setStats(res.data);
-                setError('');
-            } catch (err) {
-                const errorDetails = err.response?.data?.error || err.message;
-                setError(`Serveur Python inaccessible ou erreur interne : ${errorDetails}. Fermez les anciens terminaux et relancez start_all.bat`);
-                console.error(err);
-            } finally {
-                setLoading(false);
-            }
-        };
         fetchStats();
+
+        // Refresh auto every 15 minutes (900000 ms)
+        const intervalId = setInterval(() => {
+            fetchStats(false); // background refresh (don't show full loading spinner)
+        }, 15 * 60 * 1000);
+
+        return () => clearInterval(intervalId);
     }, [selectedDate]);
 
     // Data selector based on view mode

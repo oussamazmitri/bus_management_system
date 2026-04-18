@@ -247,7 +247,7 @@ export default function UserManagement() {
                                 <select name="role" className="form-control" value={formData.role} onChange={handleInputChange} required>
                                     <option value="admin">Administrateur</option>
                                     <option value="responsable">Responsable</option>
-                                    <option value="user">user</option>
+                                    <option value="agent">Agent Normal</option>
                                 </select>
                             </div>
                             <div className="form-group" style={{ marginBottom: 0 }}>

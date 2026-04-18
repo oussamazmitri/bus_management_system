@@ -71,7 +71,8 @@ def add_user():
         new_user = User(username = username,
                         password = hashed_password,
                         role = role,
-                        email = email)
+                        email = email,
+                        first_time_log_in = True)
         db.session.add(new_user)
         db.session.commit()
 

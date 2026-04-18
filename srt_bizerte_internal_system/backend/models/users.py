@@ -9,4 +9,4 @@ class User(db.Model):
     role = db.Column(db.Enum('admin', 'responsable', 'agent'))
     password = db.Column(db.String(255),nullable = False)
     status = db.Column(db.Enum('actif','inactif'))
-    first_time_log_in = db.Column(db.Boolean)
+    first_time_log_in = db.Column(db.Boolean, default=True)

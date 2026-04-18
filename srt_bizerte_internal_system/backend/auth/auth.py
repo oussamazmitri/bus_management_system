@@ -25,6 +25,8 @@ def login():
         token = create_access_token(identity =user.id)
         return jsonify({"message": "Login successful","username":user.username,
                         "email":user.email, "role":user.role,
+                        "id": user.id,
+                        "first_time_log_in": user.first_time_log_in,
                         "token":token}),200
     except Exception as e:
         return jsonify({"error":str(e)}),400
@@ -47,6 +49,7 @@ def change_password():
             return jsonify({"error":"please check your password"}), 401
         hash_password = generate_password_hash(new_password)
         user.password = hash_password
+        user.first_time_log_in = False
         db.session.commit()
         return jsonify({"success":"password updated successfully"}), 200
     except Exception as e:

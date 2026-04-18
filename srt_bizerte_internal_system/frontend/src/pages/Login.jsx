@@ -35,12 +35,12 @@ export default function Login() {
             const response = await axios.post('/auth/login', payload);
             
             const userData = [
-                null, // id
+                response.data.id, 
                 response.data.username,
                 response.data.role,
                 response.data.email,
                 'actif',
-                null // first_login
+                response.data.first_time_log_in ? 1 : 0
             ];
             
             login(userData, response.data.token);
