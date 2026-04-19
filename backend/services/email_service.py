@@ -1,10 +1,12 @@
 from flask_mail import Message
 from db import mail
 
+import os
+
 def send_email(to, username, password):
     msg = Message(
         subject="Vos identifiants",
-        sender="oussamazmitri123@gmail.com", 
+        sender="srtb20455@gmail.com", 
         recipients=[to]
     )
 
