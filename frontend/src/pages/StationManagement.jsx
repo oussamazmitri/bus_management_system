@@ -228,9 +228,7 @@ export default function StationManagement() {
                 </div>
                 {canEdit && (
                     <div style={{ display: 'flex', gap: '1rem' }}>
-                        <button className="btn-secondary" onClick={() => setShowLinkModal(true)} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                            <LinkIcon size={18} /> Associer à une Ligne
-                        </button>
+                        
                         <button className="btn-primary" onClick={() => setShowCreateModal(true)} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                             <Plus size={18} /> Nouvelle Station
                         </button>
@@ -363,43 +361,7 @@ export default function StationManagement() {
                 </form>
             )}
 
-            {/* Link Station to Ligne Modal */}
-            {renderModalOverlay(showLinkModal, resetLinkForm, "Associer à une Ligne", 
-                <form onSubmit={handleLinkStation} style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-                    <div className="form-group" style={{ marginBottom: 0 }}>
-                        <label>Station (Active)</label>
-                        <select name="id_station" className="form-control" value={linkFormData.id_station} onChange={handleLinkInputChange} required>
-                            <option value="">Sélectionner une station</option>
-                            {activeStations.map(s => (
-                                <option key={s.station_id} value={s.station_id}>{s.libelle_station}</option>
-                            ))}
-                        </select>
-                    </div>
-                    <div className="form-group" style={{ marginBottom: 0 }}>
-                        <label>Ligne</label>
-                        <select name="id_ligne" className="form-control" value={linkFormData.id_ligne} onChange={handleLinkInputChange} required>
-                            <option value="">Sélectionner une ligne</option>
-                            {lignes.map(l => (
-                                <option key={l.ligne_ID} value={l.ligne_ID}>{l.Name}</option>
-                            ))}
-                        </select>
-                    </div>
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
-                        <div className="form-group" style={{ marginBottom: 0 }}>
-                            <label>Ordre (optionnel)</label>
-                            <input type="number" name="ordre" className="form-control" value={linkFormData.ordre} onChange={handleLinkInputChange} min="1" />
-                        </div>
-                        <div className="form-group" style={{ marginBottom: 0 }}>
-                            <label>Direction</label>
-                            <select name="direction" className="form-control" value={linkFormData.direction} onChange={handleLinkInputChange} required>
-                                <option value="Aller">Aller</option>
-                                <option value="Retour">Retour</option>
-                            </select>
-                        </div>
-                    </div>
-                    <button type="submit" className="btn-primary" style={{ marginTop: '1rem', justifyContent: 'center' }}>Associer Station</button>
-                </form>
-            )}
+           
         </div>
     );
 }
