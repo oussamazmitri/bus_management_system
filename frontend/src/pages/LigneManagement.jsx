@@ -27,7 +27,7 @@ export default function LigneManagement() {
     const [ligneStations, setLigneStations] = useState([]);
     const [loadingItinerary, setLoadingItinerary] = useState(false);
 
-    const canEdit = user && ['responsable', 'admin'].includes(user[2]);
+    const canEdit = user && ['responsable'].includes(user[1]);
 
     const fetchData = React.useCallback(async () => {
         try {

@@ -24,7 +24,7 @@ def get_bus():
 
 @gest_bus_bp.route('/ajouter_bus', methods = ['POST'])
 @jwt_required()
-@role_required("responsable", "admin")
+@role_required("responsable")
 def ajouter_bus():
     data = request.json
     matricule = data.get('matricule')
@@ -53,7 +53,7 @@ def ajouter_bus():
 
 @gest_bus_bp.route('/modifier_bus/<int:id>', methods = ['PUT'])
 @jwt_required()
-@role_required("responsable", "admin")
+@role_required("responsable")
 def modifier_bus(id):
     data = request.json
     new_matricule = data.get("new_matricule")
@@ -83,7 +83,7 @@ def modifier_bus(id):
 
 @gest_bus_bp.route('/archive_bus/<int:id>', methods=['PUT'])
 @jwt_required()
-@role_required("responsable", "admin")
+@role_required("responsable")
 def archive_bus(id):
     status = request.json.get("status")
     if status not in ("actif", "inactif"):
@@ -100,7 +100,7 @@ def archive_bus(id):
 
 @gest_bus_bp.route('/supprimer_bus/<int:id>', methods = ['DELETE'])
 @jwt_required()
-@role_required("responsable", "admin")
+@role_required("responsable")
 def supprimer_bus(id):
     try:
         vehicule = Vehicule.query.get(id)

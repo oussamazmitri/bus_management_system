@@ -42,7 +42,7 @@ def get_stations():
     
 @gest_ligne_station_bp.route('/ajouter_station_into_ligne', methods = ['POST'])
 @jwt_required()
-@role_required("responsable", "admin")
+@role_required("responsable")
 def ajouter_station_into_ligne():
     data = request.json
     id_station = data.get('id_station')
@@ -95,7 +95,7 @@ def ajouter_station_into_ligne():
     
 @gest_ligne_station_bp.route('/modifier_ligne_station_ordre/<int:id_ligne>/<int:id_station>', methods = ['PUT'])
 @jwt_required()
-@role_required("responsable", "admin")
+@role_required("responsable")
 def modifier_ligne_station_ordre(id_station,id_ligne):
     data = request.json
     new_ordre = data.get("new_ordre")
@@ -128,7 +128,7 @@ def modifier_ligne_station_ordre(id_station,id_ligne):
 
 @gest_ligne_station_bp.route('/archive_ligne_station/<int:id_ligne>/<int:id_station>/<int:ordre>', methods = ['PUT'])
 @jwt_required()
-@role_required("responsable", "admin")
+@role_required("responsable")
 def archive_station_for_spec_ligne(id_station, id_ligne, ordre): 
     status = request.json.get("status")
     if status not in ("actif", "inactif"):
@@ -167,7 +167,7 @@ def archive_station_for_spec_ligne(id_station, id_ligne, ordre):
 
 @gest_ligne_station_bp.route('/supprimer_association/<int:id_ligne>/<int:id_station>/<int:ordre>', methods = ['DELETE'])
 @jwt_required()
-@role_required("responsable", "admin")
+@role_required("responsable")
 def supprimer_association(id_station, id_ligne,ordre):
     is_exist = LigneStation.query.filter_by(
         id_ligne = id_ligne, id_station = id_station, ordre = ordre).first()

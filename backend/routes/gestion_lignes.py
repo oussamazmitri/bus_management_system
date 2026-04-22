@@ -20,7 +20,7 @@ def get_lignes():
 
 @gest_ligne_bp.route('/ajouter_ligne', methods = ['POST'])
 @jwt_required()
-@role_required("responsable", "admin")
+@role_required("responsable")
 def ajouter_ligne():
     data = request.json
     libelle = data.get('libelle')
@@ -41,7 +41,7 @@ def ajouter_ligne():
     
 @gest_ligne_bp.route('/modifier_ligne/<int:id_ligne>', methods = ['PUT'])
 @jwt_required()
-@role_required("responsable", "admin")
+@role_required("responsable")
 def modifier_ligne(id_ligne):
     data = request.json
     new_libelle = data.get('new_libelle')
@@ -71,7 +71,7 @@ def modifier_ligne(id_ligne):
 
 @gest_ligne_bp.route('/archive_ligne/<int:id_ligne>', methods = ['PUT'])
 @jwt_required()
-@role_required("responsable", "admin")
+@role_required("responsable")
 def archive_bus(id_ligne):
     status = request.json.get("status")
     if status not in ("actif", "inactif"):
@@ -90,7 +90,7 @@ def archive_bus(id_ligne):
 
 @gest_ligne_bp.route('/supprimer_ligne/<int:id_ligne>', methods = ['DELETE'])  
 @jwt_required()
-@role_required("responsable", "admin")            
+@role_required("responsable")            
 def supprimer_ligne(id_ligne):
     try:
         ligne = Ligne.query.get(id_ligne)

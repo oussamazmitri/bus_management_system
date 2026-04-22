@@ -56,47 +56,35 @@ export default function Layout() {
 
                 {/* Navigation */}
                 <nav style={{ flex: 1, padding: '1.5rem 1rem', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                    <NavLink to="/" className={({ isActive }) =>
-                        `nav-link ${isActive ? 'active' : ''}`
-                    } style={navLinkStyles}>
-                        <LayoutDashboard size={20} />
-                        Tableau de Bord
-                    </NavLink>
 
-                    <NavLink to="/bus" className={({ isActive }) =>
-                        `nav-link ${isActive ? 'active' : ''}`
-                    } style={navLinkStyles}>
-                        <BusFront size={20} />
-                        Gestion des Bus
-                    </NavLink>
-
-                    <NavLink to="/lignes" className={({ isActive }) =>
-                        `nav-link ${isActive ? 'active' : ''}`
-                    } style={navLinkStyles}>
-                        <Map size={20} />
-                        Gestion des Lignes
-                    </NavLink>
-
-                    <NavLink to="/lignestations" className={({ isActive }) =>
-                        `nav-link ${isActive ? 'active' : ''}`
-                    } style={navLinkStyles}>
-                        <GitMerge size={20} />
-                        Lignes & Stations
-                    </NavLink>
-
-                    <NavLink to="/stations" className={({ isActive }) =>
-                        `nav-link ${isActive ? 'active' : ''}`
-                    } style={navLinkStyles}>
-                        <MapPin size={20} />
-                        Gestion des Stations
-                    </NavLink>
-
-                    <NavLink to="/agences" className={({ isActive }) =>
-                        `nav-link ${isActive ? 'active' : ''}`
-                    } style={navLinkStyles}>
-                        <Building size={20} />
-                        Gestion des Agences
-                    </NavLink>
+                    {user && user[2] !== 'admin' && (
+                        <>
+                            <NavLink to="/" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`} end style={navLinkStyles}>
+                                <LayoutDashboard size={20} />
+                                Tableau de bord
+                            </NavLink>
+                            <NavLink to="/bus" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`} style={navLinkStyles}>
+                                <BusFront size={20} />
+                                Gestion Bus
+                            </NavLink>
+                            <NavLink to="/lignes" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`} style={navLinkStyles}>
+                                <Map size={20} />
+                                Gestion Lignes
+                            </NavLink>
+                            <NavLink to="/stations" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`} style={navLinkStyles}>
+                                <MapPin size={20} />
+                                Gestion Stations
+                            </NavLink>
+                            <NavLink to="/agences" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`} style={navLinkStyles}>
+                                <Building size={20} />
+                                Gestion Agences
+                            </NavLink>
+                            <NavLink to="/lignestations" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`} style={navLinkStyles}>
+                                <GitMerge size={20} />
+                                Ligne-Stations
+                            </NavLink>
+                        </>
+                    )}
 
                     {/* Render Users link only for admin or responsable */}
                     {(user && (user[2] === 'admin' || user[2] === 'responsable')) && (

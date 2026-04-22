@@ -27,7 +27,7 @@ def get_stations():
 
 @gest_station_bp.route('/ajouter_station', methods = ['POST'])
 @jwt_required()
-@role_required("responsable", "admin")
+@role_required("responsable")
 def ajouter_station():
     data = request.json
     libelle = data.get("Libellé_station")
@@ -52,7 +52,7 @@ def ajouter_station():
     
 @gest_station_bp.route('/modifier_station/<int:id_station>', methods = ['PUT'])
 @jwt_required()
-@role_required("responsable", "admin")
+@role_required("responsable")
 def modifier_station(id_station):
     data = request.json
     new_libelle = data.get("Libellé")
@@ -86,7 +86,7 @@ def modifier_station(id_station):
 
 @gest_station_bp.route('/archive_station/<int:id_station>', methods = ['PUT'])
 @jwt_required()
-@role_required("responsable", "admin")
+@role_required("responsable")
 def archive_station(id_station):
     status = request.json.get("status")
     if status not in ("actif", "inactif"):
@@ -105,7 +105,7 @@ def archive_station(id_station):
 
 @gest_station_bp.route('/supprimer_station/<int:id_station>', methods = ['DELETE'])
 @jwt_required()
-@role_required("responsable", "admin")
+@role_required("responsable")
 def supprimer_station(id_station):
     try:
         station = Station.query.get(id_station)

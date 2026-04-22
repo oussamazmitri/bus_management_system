@@ -35,7 +35,9 @@ export default function StationManagement() {
     const [showEditModal, setShowEditModal] = useState(false);
     const [selectedId, setSelectedId] = useState('');
 
-    const canEdit = user && ['responsable', 'admin'].includes(user[2]);
+    const role = user?.role || user?.[2];
+
+    const canEdit = role === 'responsable';
 
     const fetchData = React.useCallback(async () => {
         try {

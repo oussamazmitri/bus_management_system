@@ -17,7 +17,7 @@ def get_agences():
 
 @gest_agence_bp.route('/ajouter_agence', methods=['POST'])
 @jwt_required()
-@role_required("responsable", "admin")
+@role_required("responsable")
 def ajouter_agence():
     data = request.json
     libelle = data.get('libelle_agence')
@@ -36,7 +36,7 @@ def ajouter_agence():
 
 @gest_agence_bp.route('/modifier_agence/<int:id_agence>', methods=['PUT'])
 @jwt_required()
-@role_required("responsable", "admin")
+@role_required("responsable")
 def modifier_agence(id_agence):
     data = request.json
     new_libelle = data.get('libelle_agence')
@@ -59,7 +59,7 @@ def modifier_agence(id_agence):
 
 @gest_agence_bp.route('/archive_agence/<int:id_agence>', methods=['PUT'])
 @jwt_required()
-@role_required("responsable", "admin")
+@role_required("responsable")
 def archive_agence(id_agence):
     status = request.json.get("status")
     if status not in ("actif", "inactif"):
@@ -78,7 +78,7 @@ def archive_agence(id_agence):
 
 @gest_agence_bp.route('/supprimer_agence/<int:id_agence>', methods=['DELETE'])  
 @jwt_required()
-@role_required("responsable", "admin")            
+@role_required("responsable")            
 def supprimer_agence(id_agence):
     try:
         agence = Agence.query.get(id_agence)
