@@ -30,7 +30,7 @@ export default function LigneStationManagement() {
 
     const [searchQuery, setSearchQuery] = useState('');
 
-    const canEdit = user && ['responsable'].includes(user[1]);
+    const canEdit = user && ['admin', 'responsable'].includes(user[2]);
 
     const fetchData = React.useCallback(async () => {
         try {

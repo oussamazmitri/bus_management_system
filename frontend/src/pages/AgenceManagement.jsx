@@ -25,7 +25,7 @@ export default function AgenceManagement() {
 
     const [searchQuery, setSearchQuery] = useState('');
 
-    const canEdit = user && ['responsable'].includes(user[1]);
+    const canEdit = user && ['admin', 'responsable'].includes(user[2]);
 
     const fetchAgences = React.useCallback(async () => {
         try {

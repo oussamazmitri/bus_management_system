@@ -20,7 +20,7 @@ export default function BusManagement() {
     const [showEditModal, setShowEditModal] = useState(false);
     const [selectedId, setSelectedId] = useState('');
 
-    const canEdit = user && ['responsable'].includes(user[1]);
+    const canEdit = user && ['admin', 'responsable'].includes(user[2]);
 
     const fetchBuses = React.useCallback(async () => {
         try {

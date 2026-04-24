@@ -37,7 +37,7 @@ export default function StationManagement() {
 
     const role = user?.role || user?.[2];
 
-    const canEdit = role === 'responsable';
+    const canEdit = role === 'admin' || role === 'responsable';
 
     const fetchData = React.useCallback(async () => {
         try {
