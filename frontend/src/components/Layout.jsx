@@ -129,7 +129,7 @@ export default function Layout() {
                     zIndex: 10
                 }}>
                     <div>
-                        <h1 style={{ fontSize: '1.5rem' }}>Système Interne</h1>
+                        <h1 style={{ fontSize: '1.5rem' }}>Socièté Régionale De Transport De Bizerte</h1>
                     </div>
                 </header>
                 <div className="page-wrapper animate-fade-in">

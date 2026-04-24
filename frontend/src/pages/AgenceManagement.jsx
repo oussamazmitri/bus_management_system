@@ -213,6 +213,7 @@ export default function AgenceManagement() {
                                 <tr>
                                     <th>ID</th>
                                     <th>Libellé de l'Agence</th>
+                                    <th>Statut</th>
                                     {canEdit && <th style={{ textAlign: 'right' }}>Actions</th>}
                                 </tr>
                             </thead>
@@ -222,6 +223,11 @@ export default function AgenceManagement() {
                                         <tr key={a.id_agence} style={{ opacity: activeTab === 'inactif' ? 0.7 : 1 }}>
                                             <td><span style={{ fontWeight: 600, color: 'var(--text-secondary)' }}>#{a.id_agence}</span></td>
                                             <td style={{ fontWeight: 500 }}>{a.libelle_agence}</td>
+                                            <td>
+                                                <span style={{ fontSize: '0.75rem', padding: '0.2rem 0.5rem', borderRadius: '12px', background: (!a.status || a.status === 'actif') ? 'rgba(16, 185, 129, 0.1)' : 'rgba(239, 68, 68, 0.1)', color: (!a.status || a.status === 'actif') ? 'var(--success)' : 'var(--danger)' }}>
+                                                    {a.status || 'actif'}
+                                                </span>
+                                            </td>
                                             {canEdit && (
                                                 <td style={{ textAlign: 'right', display: 'flex', justifyContent: 'flex-end', gap: '0.5rem' }}>
                                                     {activeTab === 'actif' ? (
@@ -231,9 +237,6 @@ export default function AgenceManagement() {
                                                             </button>
                                                             <button onClick={() => toggleArchive(a.id_agence, a.status || 'actif')} style={{ color: 'var(--danger)', padding: '0.5rem', background: 'rgba(239, 68, 68, 0.1)', borderRadius: 'var(--radius-sm)' }} title="Archiver">
                                                                 <Archive size={16} />
-                                                            </button>
-                                                            <button onClick={() => deleteAgence(a.id_agence)} style={{ color: 'var(--danger)', padding: '0.5rem', background: 'rgba(239, 68, 68, 0.1)', borderRadius: 'var(--radius-sm)' }} title="Supprimer Définitivement">
-                                                                <Trash2 size={16} />
                                                             </button>
                                                         </>
                                                     ) : (

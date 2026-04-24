@@ -229,6 +229,7 @@ export default function LigneStationManagement() {
                                     <th>Ligne</th>
                                     <th>Station</th>
                                     <th>Ordre</th>
+                                    <th>Statut</th>
                                     {canEdit && <th style={{ textAlign: 'right' }}>Actions</th>}
                                 </tr>
                             </thead>
@@ -239,6 +240,11 @@ export default function LigneStationManagement() {
                                             <td><span style={{ fontWeight: 600, color: 'var(--primary)' }}>({assoc.id_ligne})</span> {assoc.libelle_ligne}</td>
                                             <td><span style={{ fontWeight: 600, color: 'var(--text-secondary)' }}>({assoc.id_station})</span> {assoc.libelle_station}</td>
                                             <td><span className="badge badge-responsable">Étape {assoc.ordre}</span></td>
+                                            <td>
+                                                <span style={{ fontSize: '0.75rem', padding: '0.2rem 0.5rem', borderRadius: '12px', background: (!assoc.status || assoc.status === 'actif') ? 'rgba(16, 185, 129, 0.1)' : 'rgba(239, 68, 68, 0.1)', color: (!assoc.status || assoc.status === 'actif') ? 'var(--success)' : 'var(--danger)' }}>
+                                                    {assoc.status || 'actif'}
+                                                </span>
+                                            </td>
                                             {canEdit && (
                                                 <td style={{ textAlign: 'right', display: 'flex', justifyContent: 'flex-end', gap: '0.5rem' }}>
                                                     {activeTab === 'actif' ? (
@@ -248,9 +254,6 @@ export default function LigneStationManagement() {
                                                             </button>
                                                             <button onClick={() => toggleArchive(assoc, assoc.status || 'actif')} style={{ color: 'var(--danger)', padding: '0.5rem', background: 'rgba(239, 68, 68, 0.1)', borderRadius: 'var(--radius-sm)' }} title="Archiver la connexion">
                                                                 <Archive size={16} />
-                                                            </button>
-                                                            <button onClick={() => deleteAssociation(assoc)} style={{ color: 'var(--danger)', padding: '0.5rem', background: 'rgba(239, 68, 68, 0.1)', borderRadius: 'var(--radius-sm)' }} title="Supprimer Définitivement">
-                                                                <Trash2 size={16} />
                                                             </button>
                                                         </>
                                                     ) : (

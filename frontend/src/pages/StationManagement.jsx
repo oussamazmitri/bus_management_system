@@ -266,6 +266,7 @@ export default function StationManagement() {
                                     <th>ID</th>
                                     <th>Nom Station</th>
                                     <th>Position</th>
+                                    <th>Statut</th>
                                     {canEdit && <th style={{ textAlign: 'right' }}>Actions</th>}
                                 </tr>
                             </thead>
@@ -279,6 +280,11 @@ export default function StationManagement() {
                                                 <MapPin size={14} style={{ display: 'inline', marginRight: '4px' }} />
                                                 {station.latitude ?? 'N/A'}, {station.logitude ?? 'N/A'}
                                             </td>
+                                            <td>
+                                                <span style={{ fontSize: '0.75rem', padding: '0.2rem 0.5rem', borderRadius: '12px', background: (!station.status || station.status === 'actif') ? 'rgba(16, 185, 129, 0.1)' : 'rgba(239, 68, 68, 0.1)', color: (!station.status || station.status === 'actif') ? 'var(--success)' : 'var(--danger)' }}>
+                                                    {station.status || 'actif'}
+                                                </span>
+                                            </td>
                                             {canEdit && (
                                                 <td style={{ textAlign: 'right', display: 'flex', justifyContent: 'flex-end', gap: '0.5rem' }}>
                                                     {activeTab === 'actif' ? (
@@ -288,9 +294,6 @@ export default function StationManagement() {
                                                             </button>
                                                             <button onClick={() => toggleArchive(station.station_id, station.status || 'actif')} style={{ color: 'var(--danger)', padding: '0.5rem', background: 'rgba(239, 68, 68, 0.1)', borderRadius: 'var(--radius-sm)' }} title="Archiver">
                                                                 <Archive size={16} />
-                                                            </button>
-                                                            <button onClick={() => deleteStation(station.station_id)} style={{ color: 'var(--danger)', padding: '0.5rem', background: 'rgba(239, 68, 68, 0.1)', borderRadius: 'var(--radius-sm)' }} title="Supprimer Définitivement">
-                                                                <Trash2 size={16} />
                                                             </button>
                                                         </>
                                                     ) : (

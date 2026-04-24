@@ -271,6 +271,7 @@ export default function LigneManagement() {
                                     <th>ID Ligne</th>
                                     <th>Libellé</th>
                                     <th>ID Agence</th>
+                                    <th>Statut</th>
                                     {canEdit && <th style={{ textAlign: 'right' }}>Actions</th>}
                                 </tr>
                             </thead>
@@ -281,6 +282,11 @@ export default function LigneManagement() {
                                             <td><span style={{ fontWeight: 600 }}>#{ligne.ligne_ID}</span></td>
                                             <td>{ligne.Name}</td>
                                             <td>{ligne.Agence_ID}</td>
+                                            <td>
+                                                <span style={{ fontSize: '0.75rem', padding: '0.2rem 0.5rem', borderRadius: '12px', background: (!ligne.status || ligne.status === 'actif') ? 'rgba(16, 185, 129, 0.1)' : 'rgba(239, 68, 68, 0.1)', color: (!ligne.status || ligne.status === 'actif') ? 'var(--success)' : 'var(--danger)' }}>
+                                                    {ligne.status || 'actif'}
+                                                </span>
+                                            </td>
                                             {canEdit && (
                                                 <td style={{ textAlign: 'right', display: 'flex', justifyContent: 'flex-end', gap: '0.5rem' }}>
                                                     {activeTab === 'actif' ? (
@@ -293,9 +299,6 @@ export default function LigneManagement() {
                                                             </button>
                                                             <button onClick={() => toggleArchive(ligne.ligne_ID, ligne.status || 'actif')} style={{ color: 'var(--danger)', padding: '0.5rem', background: 'rgba(239, 68, 68, 0.1)', borderRadius: 'var(--radius-sm)' }} title="Archiver">
                                                                 <Archive size={16} />
-                                                            </button>
-                                                            <button onClick={() => deleteLigne(ligne.ligne_ID)} style={{ color: 'var(--danger)', padding: '0.5rem', background: 'rgba(239, 68, 68, 0.1)', borderRadius: 'var(--radius-sm)' }} title="Supprimer Définitivement">
-                                                                <Trash2 size={16} />
                                                             </button>
                                                         </>
                                                     ) : (
@@ -406,13 +409,15 @@ export default function LigneManagement() {
                                                         <Archive size={14} />
                                                     </button>
                                                 ) : (
-                                                    <button onClick={() => toggleStatusLigneStation(ls.id_station, ls.ordre, 'inactif')} style={{ color: 'var(--success)', padding: '0.25rem', background: 'rgba(34, 197, 94, 0.1)', borderRadius: '4px' }} title="Réactiver">
-                                                        <RefreshCw size={14} />
-                                                    </button>
+                                                    <>
+                                                        <button onClick={() => toggleStatusLigneStation(ls.id_station, ls.ordre, 'inactif')} style={{ color: 'var(--success)', padding: '0.25rem', background: 'rgba(34, 197, 94, 0.1)', borderRadius: '4px' }} title="Réactiver">
+                                                            <RefreshCw size={14} />
+                                                        </button>
+                                                        <button onClick={() => removeStationFromLigne(ls.id_station, ls.ordre)} style={{ color: 'var(--danger)', padding: '0.25rem', background: 'rgba(239, 68, 68, 0.1)', borderRadius: '4px' }} title="Retirer">
+                                                            <Trash2 size={14} />
+                                                        </button>
+                                                    </>
                                                 )}
-                                                <button onClick={() => removeStationFromLigne(ls.id_station, ls.ordre)} style={{ color: 'var(--danger)', padding: '0.25rem', background: 'rgba(239, 68, 68, 0.1)', borderRadius: '4px' }} title="Retirer">
-                                                    <Trash2 size={14} />
-                                                </button>
                                             </td>
                                         </tr>
                                     ))}

@@ -222,9 +222,6 @@ export default function BusManagement() {
                                                             <button onClick={() => toggleArchive(bus.id, bus.status || 'actif')} style={{ color: 'var(--danger)', padding: '0.5rem', background: 'rgba(239, 68, 68, 0.1)', borderRadius: 'var(--radius-sm)' }} title="Archiver">
                                                                 <Archive size={16} />
                                                             </button>
-                                                            <button onClick={() => deleteBus(bus.id)} style={{ color: 'var(--danger)', padding: '0.5rem', background: 'rgba(239, 68, 68, 0.1)', borderRadius: 'var(--radius-sm)' }} title="Supprimer Définitivement">
-                                                                <Trash2 size={16} />
-                                                            </button>
                                                         </>
                                                     ) : (
                                                         <>
