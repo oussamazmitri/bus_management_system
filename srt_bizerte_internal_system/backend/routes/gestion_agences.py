@@ -69,7 +69,7 @@ def archive_agence(id_agence):
         return jsonify({"erreur": "Agence non trouvée"}), 404
     if agence.status == status:
         return jsonify({"error": f"L'agence est déjà {status}"}), 400
-    try: 
+    try:
         agence.status = status
         db.session.commit()
         return jsonify ({"Succès": "Statut de l'agence changé avec succès"}), 200

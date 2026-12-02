@@ -11,7 +11,9 @@ export default defineConfig({
       '/gest_bus': 'http://localhost:5000',
       '/gest_station': 'http://localhost:5000',
       '/gest_user': 'http://localhost:5000',
-      '/stats': 'http://localhost:5000'
+      '/stats': 'http://localhost:5000',
+      '/gest_agence': 'http://localhost:5000',
+      '/gest_ligne_station': 'http://localhost:5000'
     }
   }
 })

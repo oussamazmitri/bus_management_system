@@ -117,7 +117,7 @@ def supprimer_station(id_station):
                     LigneStation.id_station == id_station).first()
         if is_used:
             return jsonify({'erreur':'ligne is associated in passage stations'}), 400
-        db.session.delete(id_station)
+        db.session.delete(station)
         db.session.commit()
         
         return jsonify({"Succès": "Station supprimée !"}),200

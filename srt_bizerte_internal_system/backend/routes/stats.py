@@ -8,8 +8,8 @@ from models.ligne_stations import LigneStation
 from models.stats_stations import StatsStation
 from models.lignes import Ligne
 from models.stations import Station
-stats_bp = Blueprint("/stats", __name__)
 
+stats_bp = Blueprint("/stats", __name__)
 
 @stats_bp.route("/dashboard_summary", methods=['GET'])
 @jwt_required()
